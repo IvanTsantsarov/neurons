@@ -1,0 +1,25 @@
+void realloc(int newCount) {
+    // if there is an old data - copy it
+    T* newData = new T[newCount];
+
+    if( mData ) {
+        int itCount = newCount < mCount ? newCount : mCount;
+        for( auto i = 0; i < itCount; i ++) {
+            newData[i] = mData[i];
+        }
+
+        delete [] mData;
+    }
+
+    mCount = newCount;
+    mData = newData;
+}
+
+
+void buzz() {
+    DATA sum = 0;
+    for( auto i = 0; i < mDendrides.count(); i ++) {
+        Dendride& d = mDendrides[i];
+        sum += d.w() * d.index()
+    }
+}

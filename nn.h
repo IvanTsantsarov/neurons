@@ -1,35 +1,92 @@
 #ifndef NN_H
 #define NN_H
 
-#include <cstdint>
+// #include <cstdint>
+#include "array.h"
+#include <cmath>
 
-typedef uint8_t WEIGHT;
-typedef uint32_t SUM;
-#define NEURON_THRESHOLD 127
+typedef float DATA;
+typedef Array<DATA> ArrayData;
+#define DATA_NULL 0.0f;
+#define DATA_INIT 0.5f;
+#define LEARNING_RATE 0.2f;
 
-class Neuron
-{
-    WEIGHT mWeight = 0;
-    SUM mSum = 0;
-    int mNumSubscribers = 0;
+class Neuron;
 
+class Dendride {
+    DATA mWeight = DATA_INIT;
+    Neuron* mNeuron = nullptr;
 public:
-
-    inline WEIGHT w(){ return mWeight; }
-    inline void clear(){ mWeight = 0; }
-    void init(WEIGHT weight, int numSubscribers = 0)
-    {
-        mWeight = weight;
-        if( numSubscribers ) {
-            mNumSubscribers = numSubscribers;
-        }
+    inline void init(Neuron* newNeuron, DATA newWeight = 0) {
+        mNeuron = newNeuron;
+        mWeight = newWeight;
     }
 
-    // inline void buzz(const Neuron& n){ mWeight = (mWeight + n.mWeight) >> 1; }
-    inline void buzz(const Neuron& n){ mSum += n.mWeight; }
-    inline void average(){ mWeight = mSum / mNumSubscribers; }
-    inline bool active(){ return mWeight > NEURON_THRESHOLD; }
+    inline DATA buzz();
+    inline Neuron* neuron(){ return mNeuron; }
+    inline DATA weight(){ return mWeight; }
+    inline void updateWeight(DATA gradient) { mWeight -= gradient; }
 };
+
+
+class Neuron {
+    Array<Dendride> mDendrides;
+    DATA mData = DATA_INIT;
+    DATA mBias = DATA_INIT;
+    bool mActive = false;
+
+public:
+    void init( int dendridesCount ) {
+        mDendrides.alloc(dendridesCount);
+    }
+
+    inline DATA data(){ return mData; }
+
+    inline void setData(DATA newData) { mData = newData; }
+    inline void setBias(DATA newBias) { mBias = newBias; }
+    inline Array<Dendride>& dendrides() {return mDendrides;};
+    inline Dendride& dendride(int index) {return mDendrides[index]; };
+
+    inline void clearData() { mData = DATA_INIT; }
+    inline void clear() { mData = DATA_INIT; mBias = DATA_INIT; }
+    inline bool active(){ return mActive; }
+
+
+    void buzz() {
+        DATA sum = DATA_NULL;
+        for(Dendride& d : mDendrides) {
+            sum += d.buzz();
+        }
+
+        sum += mBias;
+        mData = erf(sum);
+    }
+
+    void backprop(DATA gradient) {
+        mBias -= gradient * LEARNING_RATE;
+
+        for(Dendride& d : mDendrides) {
+            Neuron* src = d.neuron();
+
+            // Update weight
+            DATA delta = gradient * src->data() * LEARNING_RATE;
+            d.updateWeight( delta );
+
+            // Propagate error backward
+            DATA backGradient = gradient * d.weight(); // chain rule
+            src->backprop(backGradient);
+        }
+
+    }
+};
+
+inline DATA Dendride::buzz()
+{
+    return mNeuron->data() * mWeight;
+}
+
+
+typedef void(*ItterateNeuronsCallback)(Neuron* src, Neuron* dst);
 
 class NeuronNetwork
 {
@@ -41,30 +98,31 @@ private:
     int mNumInLayers = 0;
     int mNumAll = 0;
 
-    Neuron* mNetwork = nullptr;
+    Array<Neuron> mNetwork;
 
-    Neuron *mInputs, *mLayers, *mOutputs;
+    int mInputsIndex, mLayersIndex, mOutputsIndex;
 
-    Neuron* layer(int index){ return mInputs + index * mNumPerLayer; }
+    inline int layerIndex(int index){ return mLayersIndex + index * mNumPerLayer; }
 
-    void buzz(Neuron* src, int srcCount, Neuron* dst, int dstCount);
-    void average();
+    void initNeurons(int srcOffset, int srcCount, int dstOffset, int dstCount );
 
 public:
     NeuronNetwork(int numInputs, int numOutputs, int numLayers, int numPerLayer );
-
-    virtual ~NeuronNetwork() {
-        delete [] mNetwork;
-    }
 
     inline int inputsCount() { return mNumInputs; }
 
     void clear();
     int result();
-    void educate(const WEIGHT *w, int resultIndex );
 
     Neuron& operator [] (int index) { return mNetwork[index]; }
 
+    inline Neuron& input(int index){ return mNetwork[mInputsIndex + index]; }
+    inline Neuron& output(int index){ return mNetwork[mOutputsIndex + index]; }
+    inline Neuron& layer(int indexLayer, int indexNeuron){ return mNetwork[layerIndex(indexLayer) + indexNeuron]; }
+
+
+    void learn(const DATA* inputData, const Array<DATA>& expectedOutput);
+    void learn(const DATA* inputData, int resultIndex );
 };
 
 #endif // NN_H
