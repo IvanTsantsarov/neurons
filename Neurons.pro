@@ -11,12 +11,14 @@ CONFIG += c++17
 SOURCES += \
     main.cpp \
     mainwindow.cpp \
-    nn.cpp
+    nn.cpp \
+    tools.cpp
 
 HEADERS += \
     array.h \
     mainwindow.h \
-    nn.h
+    nn.h \
+    tools.h
 
 FORMS += \
     mainwindow.ui

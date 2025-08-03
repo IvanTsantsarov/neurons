@@ -120,7 +120,6 @@ public:
     inline Neuron& output(int index){ return mNetwork[mOutputsIndex + index]; }
     inline Neuron& layer(int indexLayer, int indexNeuron){ return mNetwork[layerIndex(indexLayer) + indexNeuron]; }
 
-
     void learn(const DATA* inputData, const Array<DATA>& expectedOutput);
     void learn(const DATA* inputData, int resultIndex );
 };

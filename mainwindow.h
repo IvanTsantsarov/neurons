@@ -9,13 +9,35 @@ class MainWindow;
 }
 QT_END_NAMESPACE
 
+class QGraphicsScene;
+class QGraphicsView;
+
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
+    QGraphicsScene* mScene = nullptr;
+    QGraphicsView* mView = nullptr;
+
+    QMap<int, QList<QByteArray>> mDB;
+    QList<QPoint> mResList;
+
+    void refreshGraphicsView();
 public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
+
+    void setStatus(const QString& str);
+
+    void drawGrayTable(int side, int w, int h, const char *data, bool swapXY );
+    bool readDB(const QString& path);
+
+private slots:
+    void on_actionOpen_db_triggered();
+
+    void on_spinSample_valueChanged(int);
+
+    void on_comboClass_currentTextChanged(const QString &arg1);
 
 private:
     Ui::MainWindow *ui;
