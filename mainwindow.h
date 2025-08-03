@@ -29,7 +29,7 @@ public:
 
     void setStatus(const QString& str);
 
-    void drawGrayTable(int side, int w, int h, const char *data, bool swapXY );
+    void drawGrayTable(int side, int w, int h, const char *data );
     bool readDB(const QString& path);
 
 private slots:
@@ -40,6 +40,10 @@ private slots:
     void on_comboClass_currentTextChanged(const QString &arg1);
 
     void on_comboSide_currentIndexChanged(int index);
+
+    void on_btnClear_clicked();
+
+    void on_btnPreview_clicked();
 
 private:
     Ui::MainWindow *ui;

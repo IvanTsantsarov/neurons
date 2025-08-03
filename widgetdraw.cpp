@@ -1,0 +1,54 @@
+#include <QMouseEvent>
+#include <QPaintEvent>
+
+#include "widgetdraw.h"
+
+#define DRAW_COLOR QColor( 255, 255, 255)
+
+WidgetDraw::WidgetDraw(QWidget *parent)
+    : QWidget{parent},
+    mImage(QSize(IMAGE_RES, IMAGE_RES), QImage::Format_RGB32 ),
+    mPainter(&mImage)
+{
+    mImage.fill(qRgb(0, 0, 0));
+    mPainter.setBrush(QBrush(DRAW_COLOR));
+    mPainter.setPen(QPen(DRAW_COLOR));
+}
+
+void WidgetDraw::clear()
+{
+    mImage.fill(qRgb(0, 0, 0));
+    update(rect());
+}
+
+QByteArray WidgetDraw::getData(int sz)
+{
+    QImage image = mImage.scaled(QSize(sz, sz), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    QByteArray ba(sz*sz, 0);
+
+    for( auto y = 0; y < sz; y ++) {
+        for( auto x = 0; x < sz; x ++) {
+            QColor c = image.pixel(x, y);
+            char ch = c.red();
+            ba[x + y*sz] = ch;
+        }
+    }
+
+    return ba;
+}
+
+void WidgetDraw::mouseMoveEvent(QMouseEvent *event)
+{
+    int x = event->pos().x();
+    int y = event->pos().y();
+    QRect r = QRect(x, y, BRUSH_SIZE, BRUSH_SIZE);
+    mPainter.drawEllipse( r );
+    update(r);
+}
+
+void WidgetDraw::paintEvent(QPaintEvent *event)
+{
+    QPainter p(this);
+    p.drawImage(QRect(0, 0, IMAGE_RES, IMAGE_RES), mImage );
+    p.end();
+}

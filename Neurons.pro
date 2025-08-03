@@ -12,13 +12,15 @@ SOURCES += \
     main.cpp \
     mainwindow.cpp \
     nn.cpp \
-    tools.cpp
+    tools.cpp \
+    widgetdraw.cpp
 
 HEADERS += \
     array.h \
     mainwindow.h \
     nn.h \
-    tools.h
+    tools.h \
+    widgetdraw.h
 
 FORMS += \
     mainwindow.ui

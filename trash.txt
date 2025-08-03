@@ -23,3 +23,11 @@ void buzz() {
         sum += d.w() * d.index()
     }
 }
+
+
+QByteArray baSwap(ba);
+int index = 0;
+for( auto x = 0; x < mRes.x(); x++)
+    for( auto y = 0; y < mRes.y(); y++) {
+        baSwap[x + y * mRes.x()] = ba[index++];
+    }

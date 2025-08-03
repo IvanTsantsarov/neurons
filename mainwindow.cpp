@@ -18,7 +18,7 @@ MainWindow::MainWindow(QWidget *parent)
     mScene->setBackgroundBrush(QBrush(qRgb(0, 0, 0)));
 
     mView = new QGraphicsView(mScene, this);
-    ui->layoutMain->addWidget(mView);
+    ui->layoutPreview->addWidget(mView);
     mView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     mView->show();
 
@@ -55,32 +55,30 @@ void MainWindow::setStatus(const QString &str)
     ui->statusbar->showMessage(str);
 }
 
-void MainWindow::drawGrayTable(int side, int w, int h, const char *data, bool swapXY)
+void MainWindow::drawGrayTable(int side, int w, int h, const char *data)
 {
     int dataIndex = 0;
     mScene->clear();
 
-    for( int iw = 0; iw < w; iw ++) {
-        for( int ih = 0; ih < h; ih ++) {
+    for( int ih = 0; ih < h; ih ++) {
+        for( int iw = 0; iw < w; iw ++) {
             uint8_t c = data[dataIndex++];
-            if( swapXY ) {
-                mScene->addRect(ih*side, iw*side, side, side, QPen(),QBrush(qRgb(c, c, c)) );
-            }
-            else {
-                mScene->addRect(iw*side, ih*side, side, side, QPen(),QBrush(qRgb(c, c, c)) );
-            }
+            mScene->addRect(iw*side, ih*side, side, side, QPen(),QBrush(qRgb(c, c, c)) );
         }
     }
 }
 
 bool MainWindow::readDB(const QString &path)
 {
+
     QFile f(path);
     if( !f.open(QIODevice::ReadOnly) ) {
         qDebug() << "Error opening" << path;
         setStatus("Error opening " + path);
         return false;
     }
+
+    mRes = QPoint(8, 8);
 
     setStatus("Opening " + path + "...");
     qDebug() << "Opening " << path << "...";
@@ -157,8 +155,6 @@ bool MainWindow::readDB(const QString &path)
         return false;
     }
 
-    mRes = QPoint(8, 8);
-
     ui->spinSample->setEnabled(true);
     ui->comboClass->setEnabled(true);
 
@@ -187,7 +183,7 @@ void MainWindow::refreshGraphicsView()
 
     const char* data = mDB[charClass][charIndex].data();
     int side = ui->comboSide->currentText().toInt();
-    drawGrayTable(side, mRes.x(), mRes.y(), data, true );
+    drawGrayTable(side, mRes.x(), mRes.y(), data );
 }
 
 
@@ -225,5 +221,20 @@ void MainWindow::on_comboClass_currentTextChanged(const QString &arg1)
 void MainWindow::on_comboSide_currentIndexChanged(int index)
 {
     refreshGraphicsView();
+}
+
+
+void MainWindow::on_btnClear_clicked()
+{
+    ui->widgetDraw->clear();
+}
+
+
+
+void MainWindow::on_btnPreview_clicked()
+{
+    QByteArray data = ui->widgetDraw->getData(mRes.x());
+    int side = ui->comboSide->currentText().toInt();
+    drawGrayTable(side, mRes.x(), mRes.y(), data );
 }
 
