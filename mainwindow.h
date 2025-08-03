@@ -20,7 +20,7 @@ class MainWindow : public QMainWindow
     QGraphicsView* mView = nullptr;
 
     QMap<int, QList<QByteArray>> mDB;
-    QList<QPoint> mResList;
+    QPoint mRes;
 
     void refreshGraphicsView();
 public:
@@ -38,6 +38,8 @@ private slots:
     void on_spinSample_valueChanged(int);
 
     void on_comboClass_currentTextChanged(const QString &arg1);
+
+    void on_comboSide_currentIndexChanged(int index);
 
 private:
     Ui::MainWindow *ui;

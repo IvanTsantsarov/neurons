@@ -42,16 +42,6 @@
            </widget>
           </item>
           <item>
-           <widget class="QComboBox" name="comboRes">
-            <property name="enabled">
-             <bool>false</bool>
-            </property>
-            <property name="toolTip">
-             <string>Resolution</string>
-            </property>
-           </widget>
-          </item>
-          <item>
            <widget class="QComboBox" name="comboSide">
             <property name="toolTip">
              <string>Pixel size</string>

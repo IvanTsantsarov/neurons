@@ -41,6 +41,8 @@ MainWindow::MainWindow(QWidget *parent)
 
         dir.cdUp();
     }
+
+    ui->comboSide->setCurrentIndex(1);
 }
 
 MainWindow::~MainWindow()
@@ -94,12 +96,9 @@ bool MainWindow::readDB(const QString &path)
     int charSize = 0;
 
     ui->spinSample->clear();
-    ui->comboRes->clear();
     ui->comboClass->clear();
     ui->spinSample->setEnabled(false);
-    ui->comboRes->setEnabled(false);
     ui->comboClass->setEnabled(false);
-
 
     while( !str.isEmpty() ) {
 
@@ -155,10 +154,12 @@ bool MainWindow::readDB(const QString &path)
     if(!isParsing) {
         setStatus("Error parsing! Data marker not found.");
         qDebug("Error parsing - @data not found");
+        return false;
     }
 
+    mRes = QPoint(8, 8);
+
     ui->spinSample->setEnabled(true);
-    ui->comboRes->setEnabled(true);
     ui->comboClass->setEnabled(true);
 
     // fill character class combo
@@ -166,16 +167,6 @@ bool MainWindow::readDB(const QString &path)
     foreach( int charClass, keys) {
         ui->comboClass->addItem( QString("%1").arg(charClass) );
     }
-
-    // decay rowLength into composite numbers
-    mResList = Tools::divisionPairs(charSize);
-
-    foreach(QPoint p, mResList) {
-        ui->comboRes->addItem(QString("%1x%2").arg(p.x()).arg(p.y()));
-    };
-
-    // select middle in the list resolution
-    ui->comboRes->setCurrentIndex(mResList.count() / 2);
 
     setStatus("Done!");
 
@@ -186,18 +177,17 @@ bool MainWindow::readDB(const QString &path)
 
 void MainWindow::refreshGraphicsView()
 {
-    int currentRes = ui->comboRes->currentIndex();
-    if( currentRes < 0) {
+    if( mDB.isEmpty() ) {
         return;
     }
-    QPoint pt = mResList[currentRes];
-    int side = ui->comboSide->currentText().toInt();
+
     int charIndex = ui->spinSample->value();
 
     int charClass = ui->comboClass->currentText().toInt();
 
     const char* data = mDB[charClass][charIndex].data();
-    drawGrayTable(side, pt.x(), pt.y(), data, true );
+    int side = ui->comboSide->currentText().toInt();
+    drawGrayTable(side, mRes.x(), mRes.y(), data, true );
 }
 
 
@@ -228,6 +218,12 @@ void MainWindow::on_comboClass_currentTextChanged(const QString &arg1)
     ui->spinSample->setMaximum(ls.count() - 1);
     ui->spinSample->setValue(0);
 
+    refreshGraphicsView();
+}
+
+
+void MainWindow::on_comboSide_currentIndexChanged(int index)
+{
     refreshGraphicsView();
 }
 
