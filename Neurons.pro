@@ -17,6 +17,7 @@ SOURCES += \
 
 HEADERS += \
     array.h \
+    common.h \
     mainwindow.h \
     nn.h \
     tools.h \

@@ -5,8 +5,6 @@
 #include <QWidget>
 #include <QPainter>
 
-#define BRUSH_SIZE 10
-#define IMAGE_RES 256
 
 class WidgetDraw : public QWidget
 {

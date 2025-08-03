@@ -2,6 +2,7 @@
 #include <QPaintEvent>
 
 #include "widgetdraw.h"
+#include "common.h"
 
 #define DRAW_COLOR QColor( 255, 255, 255)
 

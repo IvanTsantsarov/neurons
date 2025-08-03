@@ -2,7 +2,9 @@
 #include <QGraphicsView>
 #include <QFileDialog>
 #include <QFile>
+
 #include "tools.h"
+#include "common.h"
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
@@ -43,6 +45,7 @@ MainWindow::MainWindow(QWidget *parent)
     }
 
     ui->comboSide->setCurrentIndex(1);
+    ui->widgetDraw->setMinimumSize( QSize(IMAGE_RES, IMAGE_RES) );
 }
 
 MainWindow::~MainWindow()
