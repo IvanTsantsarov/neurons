@@ -12,6 +12,7 @@ SOURCES += \
     main.cpp \
     mainwindow.cpp \
     nn.cpp \
+    nnstore.cpp \
     tools.cpp \
     widgetdraw.cpp
 
@@ -20,6 +21,7 @@ HEADERS += \
     common.h \
     mainwindow.h \
     nn.h \
+    nnstore.h \
     tools.h \
     widgetdraw.h
 

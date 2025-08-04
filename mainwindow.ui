@@ -130,6 +130,9 @@
     </property>
     <addaction name="actionOpen_db"/>
     <addaction name="actionEducate"/>
+    <addaction name="separator"/>
+    <addaction name="actionSave"/>
+    <addaction name="actionLoad"/>
    </widget>
    <addaction name="menuFile"/>
   </widget>
@@ -142,6 +145,16 @@
   <action name="actionEducate">
    <property name="text">
     <string>Educate!</string>
+   </property>
+  </action>
+  <action name="actionSave">
+   <property name="text">
+    <string>Save</string>
+   </property>
+  </action>
+  <action name="actionLoad">
+   <property name="text">
+    <string>Load</string>
    </property>
   </action>
  </widget>

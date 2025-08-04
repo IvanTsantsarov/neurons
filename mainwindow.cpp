@@ -2,8 +2,10 @@
 #include <QGraphicsView>
 #include <QFileDialog>
 #include <QFile>
+#include <QProgressBar>
 
 #include "nn.h"
+#include "nnstore.h"
 #include "tools.h"
 #include "common.h"
 #include "mainwindow.h"
@@ -45,8 +47,18 @@ MainWindow::MainWindow(QWidget *parent)
         dir.cdUp();
     }
 
+    // create neuron network if db is loaded
+    if( mDB.count() ) {
+        mBrain = new NeuralNetwork(mRes.x() * mRes.y(), 10, 2, 16);
+    }
+
     ui->comboSide->setCurrentIndex(1);
     ui->widgetDraw->setMinimumSize( QSize(IMAGE_RES, IMAGE_RES) );
+
+    mProgressBar = new QProgressBar(this);
+    mProgressBar->setMinimum(0);
+    mProgressBar->setMaximum(100);
+    ui->statusbar->addPermanentWidget(mProgressBar);
 }
 
 MainWindow::~MainWindow()
@@ -57,6 +69,7 @@ MainWindow::~MainWindow()
 void MainWindow::setStatus(const QString &str)
 {
     ui->statusbar->showMessage(str);
+    qApp->processEvents();
 }
 
 void MainWindow::drawGrayTable(int side, int w, int h, const char *data)
@@ -184,6 +197,17 @@ bool MainWindow::guess(int &result)
     return true;
 }
 
+void MainWindow::setProgress(int progressPercents)
+{
+    mProgressBar->setValue(progressPercents);
+    qApp->processEvents();
+}
+
+void MainWindow::setProgress(int quantity, int fromAll )
+{
+    mProgressBar->setValue(100 * quantity / fromAll );
+}
+
 void MainWindow::refreshGraphicsView()
 {
     if( mDB.isEmpty() ) {
@@ -272,17 +296,29 @@ void MainWindow::on_btnPreview_clicked()
     drawGrayTable(side, mRes.x(), mRes.y(), data );
 }
 
-void MainWindow::educate()
+void MainWindow::train()
 {
     setStatus("Education started...");
-    mBrain = new NeuronNetwork(mRes.x() * mRes.y(), 10, 16, 2);
+    if( !mBrain ) {
+        mBrain = new NeuralNetwork(mRes.x() * mRes.y(), 10, 2, 16);
+    }
 
     auto keys = mDB.keys();
+
+    int allSamples = 0;
+    foreach(int key, keys) {
+        QList<QByteArray> &ls = mDB[key];
+        allSamples += ls.count();
+    }
+
+    int currentSample = 0;
     foreach(int key, keys) {
         QList<QByteArray> &ls = mDB[key];
         setStatus( QString("Education case: %1...").arg(key) );
         foreach( const QByteArray& ba, ls ) {
-            mBrain->learn( reinterpret_cast<const DATA*>(ba.data()), key );
+            setProgress(currentSample, allSamples);
+            currentSample ++;
+            mBrain->train( reinterpret_cast<const DATA*>(ba.data()), key );
         }
     }
 
@@ -292,7 +328,7 @@ void MainWindow::educate()
 
 void MainWindow::on_actionEducate_triggered()
 {
-    educate();
+    train();
 }
 
 
@@ -303,6 +339,50 @@ void MainWindow::on_btnGuess_clicked()
         setStatus("Neuron network not educated!");
     }else {
         setStatus("Guessing..");
+    }
+}
+
+
+void MainWindow::on_actionSave_triggered()
+{
+    if( !mBrain ) {
+        setStatus( QString("Error:Neuron network not creted!") );
+        return;
+    }
+
+    QString path = QFileDialog::getSaveFileName(this, "Select save name",
+                                                    QDir::currentPath(),
+                                                    tr("JSon file (*.json)"));
+    if( path.isEmpty()) {
+        return;
+    }
+
+    if( !NNStore::save(mBrain, path) ) {
+        setStatus( QString("Error saving %1").arg(path));
+        return;
+    }
+
+    setStatus( QString("File saved %1").arg(path));
+}
+
+
+void MainWindow::on_actionLoad_triggered()
+{
+    QString path = QFileDialog::getOpenFileName(this, "Open neural network save",
+                                                QDir::currentPath(),
+                                                tr("JSon file (*.json)"));
+    if( path.isEmpty()) {
+        return;
+    }
+
+    if( mBrain ) {
+        delete mBrain;
+    }
+
+    mBrain = NNStore::load(path);
+
+    if( mBrain ) {
+        setStatus( QString("File %1 loaded!").arg(path) );
     }
 }
 

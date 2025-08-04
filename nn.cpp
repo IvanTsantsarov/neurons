@@ -1,7 +1,7 @@
 #include "nn.h"
 
 // Itterate all neurons
-void NeuronNetwork::initNeurons(int srcOffset, int srcCount, int dstOffset, int dstCount )
+void NeuralNetwork::initNeurons(int srcOffset, int srcCount, int dstOffset, int dstCount )
 {
     auto srcStart = srcOffset;
     auto srcEnd = srcOffset + srcCount;
@@ -19,9 +19,9 @@ void NeuronNetwork::initNeurons(int srcOffset, int srcCount, int dstOffset, int 
 }
 
 
-// void NeuronNetwork::itterateNeurons(int srcOffset, int srcCount, int dstOffset, int dstCount, ItterateNeuronsCallback callback )
+// void NeuralNetwork::itterateNeurons(int srcOffset, int srcCount, int dstOffset, int dstCount, ItterateNeuronsCallback callback )
 
-NeuronNetwork::NeuronNetwork(int numInputs, int numOutputs, int numLayers, int numPerLayer) {
+NeuralNetwork::NeuralNetwork(int numInputs, int numOutputs, int numLayers, int numPerLayer) {
     mNumInputs = numInputs;
     mNumOutputs = numOutputs;
     mNumPerLayer = numPerLayer;
@@ -54,19 +54,19 @@ NeuronNetwork::NeuronNetwork(int numInputs, int numOutputs, int numLayers, int n
 
 }
 
-void NeuronNetwork::clear()
+void NeuralNetwork::clear()
 {
     for( auto i = 0; i < mNumAll; i++ ) {
         mNetwork[i].clearData();
     }
 }
 
-int NeuronNetwork::result()
+int NeuralNetwork::result()
 {
     return 0;
 }
 
-void NeuronNetwork::learn(const DATA *inputData, const Array<DATA>& expectedOutput)
+void NeuralNetwork::train(const DATA *inputData, const Array<DATA>& expectedOutput)
 {
     for( auto i = 0; i < mNumInputs; i++ ) {
         input(i).setData(inputData[i]);
@@ -89,12 +89,14 @@ void NeuronNetwork::learn(const DATA *inputData, const Array<DATA>& expectedOutp
         DATA gradient = 2.0 * ( expectedOutput[i] - output(i).data() );
         output(i).backprop(gradient);
     }
+
+    mIsTrained = true;
 }
 
-void NeuronNetwork::learn(const DATA *inputData, int resultIndex)
+void NeuralNetwork::train(const DATA *inputData, int resultIndex)
 {
     Array<DATA> ar(mNumOutputs, DATA_NULL);
     ar[resultIndex] = DATA_FULL;
-    learn(inputData, ar);
+    train(inputData, ar);
 }
 

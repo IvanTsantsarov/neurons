@@ -2,6 +2,7 @@
 #define NN_H
 
 // #include <cstdint>
+#include <QString>
 #include "array.h"
 #include <cmath>
 
@@ -26,6 +27,7 @@ public:
     inline DATA buzz();
     inline Neuron* neuron(){ return mNeuron; }
     inline DATA weight(){ return mWeight; }
+    inline void setWeight(DATA w){ mWeight = w; }
     inline void updateWeight(DATA gradient) { mWeight -= gradient; }
 };
 
@@ -42,6 +44,7 @@ public:
     }
 
     inline DATA data(){ return mData; }
+    inline DATA bias(){ return mBias; }
 
     inline void setData(DATA newData) { mData = newData; }
     inline void setBias(DATA newBias) { mBias = newBias; }
@@ -89,8 +92,9 @@ inline DATA Dendride::buzz()
 
 typedef void(*ItterateNeuronsCallback)(Neuron* src, Neuron* dst);
 
-class NeuronNetwork
+class NeuralNetwork
 {
+    friend class NNStore;
 private:
     int mNumInputs = 0;
     int mNumOutputs = 0;
@@ -107,22 +111,25 @@ private:
 
     void initNeurons(int srcOffset, int srcCount, int dstOffset, int dstCount );
 
+    bool mIsTrained = false;
+
 public:
-    NeuronNetwork(int numInputs, int numOutputs, int numLayers, int numPerLayer );
+    NeuralNetwork(int numInputs, int numOutputs, int numLayers, int numPerLayer );
 
     inline int inputsCount() { return mNumInputs; }
 
     void clear();
     int result();
 
-    Neuron& operator [] (int index) { return mNetwork[index]; }
+    Neuron& neuron(int index) { return mNetwork[index]; }
 
     inline Neuron& input(int index){ return mNetwork[mInputsIndex + index]; }
     inline Neuron& output(int index){ return mNetwork[mOutputsIndex + index]; }
     inline Neuron& layer(int indexLayer, int indexNeuron){ return mNetwork[layerIndex(indexLayer) + indexNeuron]; }
+    inline bool trained(){ return mIsTrained; }
 
-    void learn(const DATA* inputData, const Array<DATA>& expectedOutput);
-    void learn(const DATA* inputData, int resultIndex );
+    void train(const DATA* inputData, const Array<DATA>& expectedOutput);
+    void train(const DATA* inputData, int resultIndex );
 };
 
 #endif // NN_H

@@ -51,3 +51,4 @@ Thumbs.db
 # qt
 build/
 *.user
+saves/
