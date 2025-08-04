@@ -1,5 +1,6 @@
 #include <QMouseEvent>
 #include <QPaintEvent>
+#include <QPainterPath>
 
 #include "widgetdraw.h"
 #include "common.h"
@@ -13,7 +14,8 @@ WidgetDraw::WidgetDraw(QWidget *parent)
 {
     mImage.fill(qRgb(0, 0, 0));
     mPainter.setBrush(QBrush(DRAW_COLOR));
-    mPainter.setPen(QPen(DRAW_COLOR));
+    mPainter.setPen(QPen(DRAW_COLOR, IMAGE_RES/20));
+
 }
 
 void WidgetDraw::clear()
@@ -38,13 +40,21 @@ QByteArray WidgetDraw::getData(int sz)
     return ba;
 }
 
+void WidgetDraw::mousePressEvent(QMouseEvent *event)
+{
+    mLastPos = event->pos();
+}
+
+void WidgetDraw::mouseReleaseEvent(QMouseEvent *event)
+{
+    mLastPos = QPoint();
+}
+
 void WidgetDraw::mouseMoveEvent(QMouseEvent *event)
 {
-    int x = event->pos().x();
-    int y = event->pos().y();
-    QRect r = QRect(x, y, BRUSH_SIZE, BRUSH_SIZE);
-    mPainter.drawEllipse( r );
-    update(r);
+    mPainter.drawLine( mLastPos,  event->pos());
+    update();
+    mLastPos = event->pos();
 }
 
 void WidgetDraw::paintEvent(QPaintEvent *event)

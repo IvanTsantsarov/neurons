@@ -11,6 +11,7 @@ class WidgetDraw : public QWidget
     Q_OBJECT
     QImage mImage;
     QPainter mPainter;
+    QPoint mLastPos;
 
 public:
     explicit WidgetDraw(QWidget *parent = nullptr);
@@ -19,6 +20,8 @@ public:
     QByteArray getData(int sz);
 
 protected:
+    void mousePressEvent(QMouseEvent *event);
+    void mouseReleaseEvent(QMouseEvent *event);
     void mouseMoveEvent(QMouseEvent *event);
     void paintEvent(QPaintEvent *event);
 

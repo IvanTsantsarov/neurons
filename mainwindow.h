@@ -45,6 +45,8 @@ private slots:
 
     void on_btnPreview_clicked();
 
+    void on_actionEducate_triggered();
+
 private:
     Ui::MainWindow *ui;
 };

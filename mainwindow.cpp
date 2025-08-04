@@ -17,7 +17,7 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
     mScene = new QGraphicsScene(this);
-    mScene->setBackgroundBrush(QBrush(qRgb(0, 0, 0)));
+    // mScene->setBackgroundBrush(QBrush(qRgb(0, 0, 0)));
 
     mView = new QGraphicsView(mScene, this);
     ui->layoutPreview->addWidget(mView);
@@ -167,7 +167,7 @@ bool MainWindow::readDB(const QString &path)
         ui->comboClass->addItem( QString("%1").arg(charClass) );
     }
 
-    setStatus("Done!");
+    setStatus("Data base loaded!");
 
     refreshGraphicsView();
 
@@ -207,11 +207,15 @@ void MainWindow::on_actionOpen_db_triggered()
 void MainWindow::on_spinSample_valueChanged(int)
 {
     refreshGraphicsView();
+    setStatus(QString("Sample choosen: %1").arg(ui->spinSample->value()));
 }
 
 void MainWindow::on_comboClass_currentTextChanged(const QString &arg1)
 {
-    QList<QByteArray>& ls = mDB[arg1.toInt()];
+    int charClass = arg1.toInt();
+    QList<QByteArray>& ls = mDB[charClass];
+
+    setStatus(QString("Class choosen: %1. Samples available: %2").arg(charClass).arg(ls.count()));
 
     ui->spinSample->setMinimum(0);
     ui->spinSample->setMaximum(ls.count() - 1);
@@ -224,12 +228,14 @@ void MainWindow::on_comboClass_currentTextChanged(const QString &arg1)
 void MainWindow::on_comboSide_currentIndexChanged(int index)
 {
     refreshGraphicsView();
+    setStatus(QString("Pixel size changed to %1").arg(ui->comboSide->currentText()));
 }
 
 
 void MainWindow::on_btnClear_clicked()
 {
     ui->widgetDraw->clear();
+    setStatus("Blackboard cleared.");
 }
 
 
@@ -238,6 +244,26 @@ void MainWindow::on_btnPreview_clicked()
 {
     QByteArray data = ui->widgetDraw->getData(mRes.x());
     int side = ui->comboSide->currentText().toInt();
+    bool isEmpty = true;
+    foreach( char ch, data ) {
+        if( ch ) {
+            isEmpty = false;
+            break;
+        }
+    }
+
+    if( isEmpty ) {
+        setStatus("Draw something on the right Blackboard!");
+    }else {
+        setStatus("On the left is the preview of what you draw...");
+    }
+
     drawGrayTable(side, mRes.x(), mRes.y(), data );
+}
+
+
+void MainWindow::on_actionEducate_triggered()
+{
+    setStatus("Education started. This will take some time...");
 }
 
