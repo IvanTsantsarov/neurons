@@ -11,6 +11,7 @@ QT_END_NAMESPACE
 
 class QGraphicsScene;
 class QGraphicsView;
+class NeuronNetwork;
 
 class MainWindow : public QMainWindow
 {
@@ -23,6 +24,9 @@ class MainWindow : public QMainWindow
     QPoint mRes;
 
     void refreshGraphicsView();
+    void educate();
+
+    NeuronNetwork* mBrain = nullptr;
 public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
@@ -31,6 +35,7 @@ public:
 
     void drawGrayTable(int side, int w, int h, const char *data );
     bool readDB(const QString& path);
+    bool guess(int& result);
 
 private slots:
     void on_actionOpen_db_triggered();
@@ -46,6 +51,8 @@ private slots:
     void on_btnPreview_clicked();
 
     void on_actionEducate_triggered();
+
+    void on_btnGuess_clicked();
 
 private:
     Ui::MainWindow *ui;

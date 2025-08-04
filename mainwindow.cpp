@@ -3,6 +3,7 @@
 #include <QFileDialog>
 #include <QFile>
 
+#include "nn.h"
 #include "tools.h"
 #include "common.h"
 #include "mainwindow.h"
@@ -174,6 +175,15 @@ bool MainWindow::readDB(const QString &path)
     return true;
 }
 
+bool MainWindow::guess(int &result)
+{
+    if( !mBrain ) {
+        return false;
+    }
+
+    return true;
+}
+
 void MainWindow::refreshGraphicsView()
 {
     if( mDB.isEmpty() ) {
@@ -188,6 +198,7 @@ void MainWindow::refreshGraphicsView()
     int side = ui->comboSide->currentText().toInt();
     drawGrayTable(side, mRes.x(), mRes.y(), data );
 }
+
 
 
 
@@ -261,9 +272,37 @@ void MainWindow::on_btnPreview_clicked()
     drawGrayTable(side, mRes.x(), mRes.y(), data );
 }
 
+void MainWindow::educate()
+{
+    setStatus("Education started...");
+    mBrain = new NeuronNetwork(mRes.x() * mRes.y(), 10, 16, 2);
+
+    auto keys = mDB.keys();
+    foreach(int key, keys) {
+        QList<QByteArray> &ls = mDB[key];
+        setStatus( QString("Education case: %1...").arg(key) );
+        foreach( const QByteArray& ba, ls ) {
+            mBrain->learn( reinterpret_cast<const DATA*>(ba.data()), key );
+        }
+    }
+
+    setStatus("Education done!");
+}
+
 
 void MainWindow::on_actionEducate_triggered()
 {
-    setStatus("Education started. This will take some time...");
+    educate();
+}
+
+
+void MainWindow::on_btnGuess_clicked()
+{
+    int result = -1;
+    if( !guess(result) ) {
+        setStatus("Neuron network not educated!");
+    }else {
+        setStatus("Guessing..");
+    }
 }
 

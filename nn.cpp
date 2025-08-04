@@ -93,6 +93,8 @@ void NeuronNetwork::learn(const DATA *inputData, const Array<DATA>& expectedOutp
 
 void NeuronNetwork::learn(const DATA *inputData, int resultIndex)
 {
-
+    Array<DATA> ar(mNumOutputs, DATA_NULL);
+    ar[resultIndex] = DATA_FULL;
+    learn(inputData, ar);
 }
 

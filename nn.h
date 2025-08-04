@@ -7,9 +7,10 @@
 
 typedef float DATA;
 typedef Array<DATA> ArrayData;
-#define DATA_NULL 0.0f;
-#define DATA_INIT 0.5f;
-#define LEARNING_RATE 0.2f;
+#define DATA_NULL 0.0f
+#define DATA_INIT 0.5f
+#define DATA_FULL 1.0f
+#define LEARNING_RATE 0.2f
 
 class Neuron;
 

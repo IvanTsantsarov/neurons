@@ -30,6 +30,13 @@ public:
         alloc(num);
     }
 
+    Array(int num, const T& value ) {
+        alloc(num);
+        for( auto i = 0; i < num; i ++) {
+            mData[i] = value;
+        }
+    }
+
     ~Array() {
         free();
     }
