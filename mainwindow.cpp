@@ -27,6 +27,8 @@ MainWindow::MainWindow(QWidget *parent)
     mView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     mView->show();
 
+    ui->widgetNN->setReadOnly();
+
     // try to find db file
     QDir dir = QDir::current();
     for( auto i = 0; i < 4; i ++) {
@@ -49,16 +51,18 @@ MainWindow::MainWindow(QWidget *parent)
 
     // create neuron network if db is loaded
     if( mDB.count() ) {
-        mBrain = new NeuralNetwork(mRes.x() * mRes.y(), 10, 2, 16);
+        createNN(mRes.x() * mRes.y(), 10, 2, 16);
     }
 
-    ui->comboSide->setCurrentIndex(1);
+    ui->comboSide->setCurrentIndex(2);
     ui->widgetDraw->setMinimumSize( QSize(IMAGE_RES, IMAGE_RES) );
 
     mProgressBar = new QProgressBar(this);
     mProgressBar->setMinimum(0);
     mProgressBar->setMaximum(100);
     ui->statusbar->addPermanentWidget(mProgressBar);
+
+
 }
 
 MainWindow::~MainWindow()
@@ -208,6 +212,16 @@ void MainWindow::setProgress(int quantity, int fromAll )
     mProgressBar->setValue(100 * quantity / fromAll );
 }
 
+void MainWindow::createNN(int inputsCount, int outputsCount, int layersCount, int perLayerCount)
+{
+    mBrain = new NeuralNetwork(inputsCount, outputsCount, layersCount, perLayerCount);
+    ui->spinInputs->setValue(mBrain->inputsCount());
+    ui->spinOutputs->setValue(mBrain->outputsCount());
+    ui->spinLayers->setValue(mBrain->layersCount());
+    ui->spinPerLayer->setValue(mBrain->perLayerCount());
+    setReadonlyParamsNN();
+}
+
 void MainWindow::refreshGraphicsView()
 {
     if( mDB.isEmpty() ) {
@@ -264,6 +278,8 @@ void MainWindow::on_comboSide_currentIndexChanged(int index)
 {
     refreshGraphicsView();
     setStatus(QString("Pixel size changed to %1").arg(ui->comboSide->currentText()));
+    int side = ui->comboSide->currentText().toInt();
+    mView->setMinimumSize( QSize(side * mRes.x(), side * mRes.y()) );
 }
 
 
@@ -323,6 +339,14 @@ void MainWindow::train()
     }
 
     setStatus("Education done!");
+}
+
+void MainWindow::setReadonlyParamsNN(bool is)
+{
+    ui->spinInputs->setReadOnly(is);
+    ui->spinOutputs->setReadOnly(is);
+    ui->spinLayers->setReadOnly(is);
+    ui->spinPerLayer->setReadOnly(is);
 }
 
 

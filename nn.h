@@ -117,6 +117,9 @@ public:
     NeuralNetwork(int numInputs, int numOutputs, int numLayers, int numPerLayer );
 
     inline int inputsCount() { return mNumInputs; }
+    inline int outputsCount() { return mNumOutputs; }
+    inline int layersCount() { return mNumLayers; }
+    inline int perLayerCount() { return mNumPerLayer; }
 
     void clear();
     int result();

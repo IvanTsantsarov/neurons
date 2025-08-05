@@ -15,6 +15,8 @@ WidgetDraw::WidgetDraw(QWidget *parent)
     mImage.fill(qRgb(0, 0, 0));
     mPainter.setBrush(QBrush(DRAW_COLOR));
     mPainter.setPen(QPen(DRAW_COLOR, IMAGE_RES/20));
+    setMinimumHeight(IMAGE_RES);
+    setMinimumWidth(IMAGE_RES);
 
 }
 
@@ -40,6 +42,21 @@ QByteArray WidgetDraw::getData(int sz)
     return ba;
 }
 
+void WidgetDraw::setData(const QPoint &res, const QByteArray &data)
+{
+    QImage image(res.x(), res.y(), QImage::Format_RGB32);
+    image.fill(QColor(0, 0, 0));
+
+    for( auto y = 0; y < res.y(); y ++) {
+        for( auto x = 0; x < res.x(); x ++) {
+            char c = data[x + y * res.x()];
+            image.setPixel(x, y, qRgb(c, c, c));
+        }
+    }
+
+    update();
+}
+
 void WidgetDraw::mousePressEvent(QMouseEvent *event)
 {
     mLastPos = event->pos();
@@ -52,6 +69,9 @@ void WidgetDraw::mouseReleaseEvent(QMouseEvent *event)
 
 void WidgetDraw::mouseMoveEvent(QMouseEvent *event)
 {
+    if( mIsReadOnly ) {
+        return;
+    }
     mPainter.drawLine( mLastPos,  event->pos());
     update();
     mLastPos = event->pos();
