@@ -341,6 +341,25 @@ void MainWindow::train()
     setStatus("Education done!");
 }
 
+bool MainWindow::previewCurrentNN()
+{
+    /// Todo: implement it
+    if( !mBrain) {
+        return false;
+    }
+/*
+    int cx = mBrain->layersCount() * mBrain->perLayerCount();
+
+    for( auto il = 0; il < mBrain->layersCount(); il ++) {
+        for( auto in = 0; in < mBrain->perLayerCount(); in ++) {
+            const Neuron& n = mBrain->layer(il, in);
+        }
+    }
+*/
+
+    return true;
+}
+
 void MainWindow::setReadonlyParamsNN(bool is)
 {
     ui->spinInputs->setReadOnly(is);

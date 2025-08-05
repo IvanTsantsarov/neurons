@@ -19,7 +19,7 @@ public:
     void clear();
 
     QByteArray getData(int sz);
-    void setData( const QPoint &res, const QByteArray& data );
+    bool setData( const QPoint &res, const QByteArray& data );
     void setReadOnly(bool is = true){ mIsReadOnly = is; }
 
 protected:

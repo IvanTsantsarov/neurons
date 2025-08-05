@@ -28,6 +28,7 @@ class MainWindow : public QMainWindow
 
     void refreshGraphicsView();
     void train();
+    bool previewCurrentNN();
 
     NeuralNetwork* mBrain = nullptr;
 

@@ -42,8 +42,12 @@ QByteArray WidgetDraw::getData(int sz)
     return ba;
 }
 
-void WidgetDraw::setData(const QPoint &res, const QByteArray &data)
+bool WidgetDraw::setData(const QPoint &res, const QByteArray &data)
 {
+    if( res.x()* res.y() != data.count()) {
+        return false;
+    }
+
     QImage image(res.x(), res.y(), QImage::Format_RGB32);
     image.fill(QColor(0, 0, 0));
 
@@ -55,6 +59,8 @@ void WidgetDraw::setData(const QPoint &res, const QByteArray &data)
     }
 
     update();
+
+    return true;
 }
 
 void WidgetDraw::mousePressEvent(QMouseEvent *event)
