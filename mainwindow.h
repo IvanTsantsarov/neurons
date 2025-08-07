@@ -33,6 +33,9 @@ class MainWindow : public QMainWindow
     NeuralNetwork* mBrain = nullptr;
 
     void setReadonlyParamsNN(bool is = true);
+
+    bool mIsTrained = false;
+
 public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
@@ -46,6 +49,8 @@ public:
     void setProgress(int quantity, int fromAll );
 
     void createNN(int inputsCount, int outputsCount, int layersCount, int perLayerCount);
+
+    inline bool trained(){ return mIsTrained; }
 
 private slots:
     void on_actionOpen_db_triggered();

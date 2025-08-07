@@ -11,9 +11,6 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
-#define SHIFT_FACTOR 3
-
-
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
@@ -153,13 +150,28 @@ bool MainWindow::readDB(const QString &path)
 
 
             QByteArray ba;
+            int maxValue = 0;
             foreach( QString d, digits) {
                 bool isOk = false;
-                ba.append(d.toInt(&isOk) << SHIFT_FACTOR);
+                int val = d.toInt(&isOk);
+                if( val > maxValue ) {
+                    maxValue = val;
+                }
+                ba.append(val);
                 if( !isOk ) {
                     qDebug() << "Error on line" << line << "Digit:'" << d <<"'";
                     return false;
                 }
+            }
+
+            if( maxValue) {
+                // Scale values
+                for( auto i = 0; i < ba.length(); i ++) {
+                    ba[i] = static_cast<int>(ba[i]) * 255 / maxValue;
+                }
+            }else {
+                qDebug() << "Waring:Empty buffer on the line:" << line;
+                return false;
             }
 
             mDB[charClass].append(ba);
@@ -319,6 +331,8 @@ void MainWindow::train()
         mBrain = new NeuralNetwork(mRes.x() * mRes.y(), 10, 2, 16);
     }
 
+    mIsTrained = false;
+
     auto keys = mDB.keys();
 
     int allSamples = 0;
@@ -327,18 +341,27 @@ void MainWindow::train()
         allSamples += ls.count();
     }
 
+    Array<DATA> data(mBrain->inputsCount());
     int currentSample = 0;
     foreach(int key, keys) {
         QList<QByteArray> &ls = mDB[key];
+
         setStatus( QString("Education case: %1...").arg(key) );
         foreach( const QByteArray& ba, ls ) {
             setProgress(currentSample, allSamples);
             currentSample ++;
-            mBrain->train( reinterpret_cast<const DATA*>(ba.data()), key );
+
+            // convert data from byte to float
+            for( auto i = 0; i < mBrain->inputsCount(); i ++ ) {
+                data[i] = static_cast<DATA>(ba[i]) * (1.0f/255.0f);
+            }
+
+            mBrain->train( data.ptr(), key );
         }
     }
 
-    setStatus("Education done!");
+    mIsTrained = true;
+    setStatus("Training done!");
 }
 
 bool MainWindow::previewCurrentNN()

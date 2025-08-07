@@ -11,7 +11,7 @@ typedef Array<DATA> ArrayData;
 #define DATA_NULL 0.0f
 #define DATA_INIT 0.5f
 #define DATA_FULL 1.0f
-#define LEARNING_RATE 0.2f
+#define LEARNING_RATE 1.0f
 
 class Neuron;
 
@@ -19,7 +19,7 @@ class Dendride {
     DATA mWeight = DATA_INIT;
     Neuron* mNeuron = nullptr;
 public:
-    inline void init(Neuron* newNeuron, DATA newWeight = 0) {
+    inline void init(Neuron* newNeuron, DATA newWeight = DATA_INIT) {
         mNeuron = newNeuron;
         mWeight = newWeight;
     }
@@ -111,8 +111,6 @@ private:
 
     void initNeurons(int srcOffset, int srcCount, int dstOffset, int dstCount );
 
-    bool mIsTrained = false;
-
 public:
     NeuralNetwork(int numInputs, int numOutputs, int numLayers, int numPerLayer );
 
@@ -129,7 +127,7 @@ public:
     inline Neuron& input(int index){ return mNetwork[mInputsIndex + index]; }
     inline Neuron& output(int index){ return mNetwork[mOutputsIndex + index]; }
     inline Neuron& layer(int indexLayer, int indexNeuron){ return mNetwork[layerIndex(indexLayer) + indexNeuron]; }
-    inline bool trained(){ return mIsTrained; }
+
 
     void train(const DATA* inputData, const Array<DATA>& expectedOutput);
     void train(const DATA* inputData, int resultIndex );

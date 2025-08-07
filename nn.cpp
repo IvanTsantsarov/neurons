@@ -89,8 +89,6 @@ void NeuralNetwork::train(const DATA *inputData, const Array<DATA>& expectedOutp
         DATA gradient = 2.0 * ( expectedOutput[i] - output(i).data() );
         output(i).backprop(gradient);
     }
-
-    mIsTrained = true;
 }
 
 void NeuralNetwork::train(const DATA *inputData, int resultIndex)

@@ -42,6 +42,7 @@ public:
     }
 
     inline int count() const {return mCount; }
+    inline T* ptr(){ return mData; }
 
     inline T& operator [] (int index) { return mData[index]; }
     inline T& operator [] (int index) const  { return mData[index]; }

@@ -31,3 +31,12 @@ for( auto x = 0; x < mRes.x(); x++)
     for( auto y = 0; y < mRes.y(); y++) {
         baSwap[x + y * mRes.x()] = ba[index++];
     }
+
+
+if( ba.count() != mBrain->inputsCount() ) {
+    QString msg = QString("Error: Wrong count of input data! Must be:%1, reported:%2")
+                      .arg(ba.count()).arg(mBrain->inputsCount());
+    setStatus(msg);
+    qDebug() << msg;
+    return;
+}
