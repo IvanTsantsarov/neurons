@@ -204,15 +204,6 @@ bool MainWindow::readDB(const QString &path)
     return true;
 }
 
-bool MainWindow::guess(int &result)
-{
-    if( !mBrain ) {
-        return false;
-    }
-
-    return true;
-}
-
 void MainWindow::setProgress(int progressPercents)
 {
     mProgressBar->setValue(progressPercents);
@@ -305,15 +296,9 @@ void MainWindow::on_btnClear_clicked()
 
 void MainWindow::on_btnPreview_clicked()
 {
-    QByteArray data = ui->widgetDraw->getData(mRes.x());
+    bool isEmpty = false;
+    QByteArray data = ui->widgetDraw->getData(mRes.x(), &isEmpty);
     int side = ui->comboSide->currentText().toInt();
-    bool isEmpty = true;
-    foreach( char ch, data ) {
-        if( ch ) {
-            isEmpty = false;
-            break;
-        }
-    }
 
     if( isEmpty ) {
         setStatus("Draw something on the right Blackboard!");
@@ -346,17 +331,15 @@ void MainWindow::train()
     foreach(int key, keys) {
         QList<QByteArray> &ls = mDB[key];
 
-        setStatus( QString("Education case: %1...").arg(key) );
+        setStatus( QString("Training class: %1...").arg(key) );
         foreach( const QByteArray& ba, ls ) {
-            setProgress(currentSample, allSamples);
             currentSample ++;
 
             // convert data from byte to float
-            for( auto i = 0; i < mBrain->inputsCount(); i ++ ) {
-                data[i] = static_cast<DATA>(ba[i]) * (1.0f/255.0f);
-            }
+            normalizeData(ba, data);
 
             mBrain->train( data.ptr(), key );
+            setProgress(currentSample, allSamples);
         }
     }
 
@@ -400,11 +383,29 @@ void MainWindow::on_actionEducate_triggered()
 
 void MainWindow::on_btnGuess_clicked()
 {
-    int result = -1;
-    if( !guess(result) ) {
+    if( !mIsTrained ) {
+        setStatus("Neural network not trained!");
+        return;
+    }
+
+    bool isEmpty = false;
+    QByteArray src = ui->widgetDraw->getData(mRes.x(), &isEmpty);
+    int side = ui->comboSide->currentText().toInt();
+
+    if( isEmpty ) {
+        setStatus("Draw something on the right Blackboard!");
+        return;
+    }
+
+    Array<DATA> dst(mBrain->inputsCount());
+    normalizeData(src, dst);
+
+    if( !mBrain ) {
         setStatus("Neuron network not educated!");
     }else {
         setStatus("Guessing..");
+        int resultIndex = mBrain->guess(dst);
+        setStatus( QString("Answer is:%1").arg(resultIndex) );
     }
 }
 

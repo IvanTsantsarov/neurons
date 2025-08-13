@@ -6,6 +6,7 @@
 #include "common.h"
 
 #define DRAW_COLOR QColor( 255, 255, 255)
+#define PEN_SIZE IMAGE_RES/10
 
 WidgetDraw::WidgetDraw(QWidget *parent)
     : QWidget{parent},
@@ -14,7 +15,7 @@ WidgetDraw::WidgetDraw(QWidget *parent)
 {
     mImage.fill(qRgb(0, 0, 0));
     mPainter.setBrush(QBrush(DRAW_COLOR));
-    mPainter.setPen(QPen(DRAW_COLOR, IMAGE_RES/20));
+    mPainter.setPen(QPen(DRAW_COLOR, PEN_SIZE));
     setMinimumHeight(IMAGE_RES);
     setMinimumWidth(IMAGE_RES);
 
@@ -26,16 +27,24 @@ void WidgetDraw::clear()
     update(rect());
 }
 
-QByteArray WidgetDraw::getData(int sz)
+QByteArray WidgetDraw::getData(int sz, bool* isEmpty)
 {
     QImage image = mImage.scaled(QSize(sz, sz), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     QByteArray ba(sz*sz, 0);
 
+    if( isEmpty ) {
+        *isEmpty = true;
+    }
     for( auto y = 0; y < sz; y ++) {
         for( auto x = 0; x < sz; x ++) {
             QColor c = image.pixel(x, y);
             char ch = c.red();
             ba[x + y*sz] = ch;
+
+            if( isEmpty && ch ) {
+                *isEmpty = false;
+            }
+
         }
     }
 

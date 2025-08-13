@@ -47,6 +47,8 @@ public:
     inline T& operator [] (int index) { return mData[index]; }
     inline T& operator [] (int index) const  { return mData[index]; }
 
+    inline operator T* () const  { return mData; }
+
 
     inline T* begin() { return mData; }
     inline T* end() { return mDataEnd; }

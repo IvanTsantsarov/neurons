@@ -18,7 +18,7 @@ public:
     explicit WidgetDraw(QWidget *parent = nullptr);
     void clear();
 
-    QByteArray getData(int sz);
+    QByteArray getData(int sz, bool *isEmpty = nullptr);
     bool setData( const QPoint &res, const QByteArray& data );
     void setReadOnly(bool is = true){ mIsReadOnly = is; }
 

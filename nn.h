@@ -6,12 +6,15 @@
 #include "array.h"
 #include <cmath>
 
+#define EULER_NUMBER_F 2.71828182846
+
 typedef float DATA;
 typedef Array<DATA> ArrayData;
+typedef int INDEX;
 #define DATA_NULL 0.0f
 #define DATA_INIT 0.5f
 #define DATA_FULL 1.0f
-#define LEARNING_RATE 1.0f
+#define LEARNING_RATE 0.1f
 
 class Neuron;
 
@@ -33,14 +36,32 @@ public:
 
 
 class Neuron {
+public:
+    typedef enum EnumType {
+        None = 0,
+        Input = 1,
+        Hidden = 2,
+        Output = 3
+    } Type;
+
+private:
     Array<Dendride> mDendrides;
     DATA mData = DATA_INIT;
     DATA mBias = DATA_INIT;
+    INDEX mLayer = 0;
+    INDEX mIndex = 0;
+    Type mType = None;
     bool mActive = false;
 
 public:
-    void init( int dendridesCount ) {
-        mDendrides.alloc(dendridesCount);
+
+    void init( int dendridesCount, Type t, INDEX i, INDEX l = 0 ) {
+        if( dendridesCount ) {
+            mDendrides.alloc(dendridesCount);
+        }
+        mType = t;
+        mIndex = i;
+        mLayer = l;
     }
 
     inline DATA data(){ return mData; }
@@ -55,6 +76,17 @@ public:
     inline void clear() { mData = DATA_INIT; mBias = DATA_INIT; }
     inline bool active(){ return mActive; }
 
+    static inline DATA activation(DATA d) {
+        // return erf(d);
+        // return (1.0f / (1.0f + powf(EULER_NUMBER_F, -d)));
+        return 1.0f / (1.0f + expf(-d));
+    }
+
+    static inline DATA activation_derivative(DATA d) {
+        // return erf(d);
+        return d * (1.0f - d);
+    }
+
 
     void buzz() {
         DATA sum = DATA_NULL;
@@ -63,24 +95,32 @@ public:
         }
 
         sum += mBias;
-        mData = erf(sum);
+        mData = activation(sum);
     }
 
-    void backprop(DATA gradient) {
+    void backprop(DATA inval) {
+
+        // inval = dL/da for this neuron
+        DATA gradient = inval * activation_derivative(mData); // dL/dz
+
+        // Update bias
         mBias -= gradient * LEARNING_RATE;
 
-        for(Dendride& d : mDendrides) {
+        for (Dendride& d : mDendrides) {
             Neuron* src = d.neuron();
 
-            // Update weight
-            DATA delta = gradient * src->data() * LEARNING_RATE;
-            d.updateWeight( delta );
+            // Save old weight for backprop
+            DATA oldWeight = d.weight();
 
-            // Propagate error backward
-            DATA backGradient = gradient * d.weight(); // chain rule
-            src->backprop(backGradient);
+            // Gradient w.r.t. weight: dL/dw = dL/dz * a_prev
+            DATA delta = gradient * src->data();
+
+            // Update weight (subtract LR * gradient)
+            d.updateWeight(delta * LEARNING_RATE);
+
+            // Propagate error backward using old weight
+            src->backprop(gradient * oldWeight);
         }
-
     }
 };
 
@@ -109,7 +149,10 @@ private:
 
     inline int layerIndex(int index){ return mLayersIndex + index * mNumPerLayer; }
 
-    void initNeurons(int srcOffset, int srcCount, int dstOffset, int dstCount );
+    void initNeurons(int srcOffset, int srcCount, int dstOffset, int dstCount,
+                     Neuron::Type dstType, INDEX dstLayer );
+
+    void fillAndBuzz(const DATA* inputData);
 
 public:
     NeuralNetwork(int numInputs, int numOutputs, int numLayers, int numPerLayer );
@@ -126,11 +169,13 @@ public:
 
     inline Neuron& input(int index){ return mNetwork[mInputsIndex + index]; }
     inline Neuron& output(int index){ return mNetwork[mOutputsIndex + index]; }
-    inline Neuron& layer(int indexLayer, int indexNeuron){ return mNetwork[layerIndex(indexLayer) + indexNeuron]; }
+    inline Neuron& hidden(int indexLayer, int indexNeuron){ return mNetwork[layerIndex(indexLayer) + indexNeuron]; }
 
 
     void train(const DATA* inputData, const Array<DATA>& expectedOutput);
     void train(const DATA* inputData, int resultIndex );
+
+    int guess(const DATA* inputData);
 };
 
 #endif // NN_H

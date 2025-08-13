@@ -1,6 +1,7 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include "nn.h"
 #include <QMainWindow>
 
 QT_BEGIN_NAMESPACE
@@ -36,6 +37,13 @@ class MainWindow : public QMainWindow
 
     bool mIsTrained = false;
 
+    void normalizeData(const QByteArray& src, Array<DATA>& dst)
+    {
+        for( auto i = 0; i < src.count(); i ++ ) {
+            dst[i] = static_cast<DATA>(src[i]) * (1.0f/255.0f);
+        }
+    }
+
 public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
@@ -44,7 +52,6 @@ public:
 
     void drawGrayTable(int side, int w, int h, const char *data );
     bool readDB(const QString& path);
-    bool guess(int& result);
     void setProgress(int progressPercents = 0);
     void setProgress(int quantity, int fromAll );
 
