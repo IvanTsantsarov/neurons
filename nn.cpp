@@ -15,7 +15,8 @@ void NeuralNetwork::initNeurons(int srcOffset, int srcCount,
         dstNeuron.init(srcCount, dstType, dst - dstStart, dstLayer );
         for( auto src = srcStart; src < srcEnd; src ++) {
             Neuron* srcNeuron = &mNetwork[src];
-            dstNeuron.dendride(src - srcOffset).init(srcNeuron);
+            DATA initWeight = rndWeight(srcCount);
+            dstNeuron.dendride(src - srcOffset).init(srcNeuron, initWeight );
         }
     }
 }
@@ -37,13 +38,17 @@ NeuralNetwork::NeuralNetwork(int numInputs, int numOutputs, int numLayers, int n
     mLayersIndex = mNumInputs;
     mOutputsIndex = mNumInputs + mNumInLayers;
 
+    init();
+}
 
-    int srcIndex = mInputsIndex;
-    int srcCount = mNumInputs;
-
+void NeuralNetwork::init()
+{
     for ( auto ii = 0; ii < mNumInputs; ii ++) {
         input(ii).init(0, Neuron::Input, ii);
     }
+
+    int srcIndex = mInputsIndex;
+    int srcCount = mNumInputs;
 
     // init neurons in layers
     for ( auto layer = 0; layer < mNumLayers; layer ++) {
@@ -58,7 +63,6 @@ NeuralNetwork::NeuralNetwork(int numInputs, int numOutputs, int numLayers, int n
 
     // init neurons in the output layer
     initNeurons(srcIndex, srcCount, mOutputsIndex, mNumOutputs, Neuron::Output, 0 );
-
 }
 
 void NeuralNetwork::clear()
@@ -95,6 +99,8 @@ void NeuralNetwork::fillAndBuzz(const DATA *inputData)
 
 void NeuralNetwork::train(const DATA *inputData, const Array<DATA>& expectedOutput)
 {
+    init();
+
     fillAndBuzz( inputData );
 
     // backpropagate output and hidden layers will backpropagate recursively
@@ -127,4 +133,5 @@ int NeuralNetwork::guess(const DATA *inputData)
 
     return resultIndex;
 }
+
 

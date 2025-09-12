@@ -59,7 +59,11 @@ MainWindow::MainWindow(QWidget *parent)
     mProgressBar->setMaximum(100);
     ui->statusbar->addPermanentWidget(mProgressBar);
 
-
+    mPause = new QPushButton(this);
+    mPause->setCheckable(true);
+    mPause->setIcon(QIcon::fromTheme(QIcon::ThemeIcon::MediaPlaybackPause));
+    mPause->setToolTip("Pause training");
+    ui->statusbar->addPermanentWidget(mPause);
 }
 
 MainWindow::~MainWindow()
@@ -340,6 +344,11 @@ void MainWindow::train()
 
             mBrain->train( data.ptr(), key );
             setProgress(currentSample, allSamples);
+
+            qApp->processEvents();
+            while( mPause->isChecked() ){
+                qApp->processEvents();
+            }
         }
     }
 
@@ -452,4 +461,3 @@ void MainWindow::on_actionLoad_triggered()
         setStatus( QString("File %1 loaded!").arg(path) );
     }
 }
-

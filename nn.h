@@ -18,11 +18,21 @@ typedef int INDEX;
 
 class Neuron;
 
+static inline DATA rndWeight(int allNeuronsCount) {
+    DATA limit = sqrtf( 6.0f / allNeuronsCount );
+    return (static_cast<DATA>(rand()) / static_cast<DATA>(RAND_MAX)) * 2.0f * limit - limit;
+}
+
+
+static inline DATA rnd(DATA valMin, DATA valMax) {
+    return valMin + valMax * (static_cast<DATA>(rand()) / static_cast<DATA>(RAND_MAX));
+}
+
 class Dendride {
     DATA mWeight = DATA_INIT;
     Neuron* mNeuron = nullptr;
 public:
-    inline void init(Neuron* newNeuron, DATA newWeight = DATA_INIT) {
+    inline void init(Neuron* newNeuron, DATA newWeight ) {
         mNeuron = newNeuron;
         mWeight = newWeight;
     }
@@ -47,6 +57,7 @@ public:
 private:
     Array<Dendride> mDendrides;
     DATA mData = DATA_INIT;
+    DATA mDataPre = DATA_INIT;      // pre-activation sum
     DATA mBias = DATA_INIT;
     INDEX mLayer = 0;
     INDEX mIndex = 0;
@@ -89,13 +100,13 @@ public:
 
 
     void buzz() {
-        DATA sum = DATA_NULL;
+        mDataPre = DATA_NULL;
         for(Dendride& d : mDendrides) {
-            sum += d.buzz();
+            mDataPre += d.buzz();
         }
 
-        sum += mBias;
-        mData = activation(sum);
+        mDataPre += mBias;
+        mData = activation(mDataPre);
     }
 
     void backprop(DATA inval) {
@@ -156,6 +167,8 @@ private:
 
 public:
     NeuralNetwork(int numInputs, int numOutputs, int numLayers, int numPerLayer );
+
+    void init();
 
     inline int inputsCount() { return mNumInputs; }
     inline int outputsCount() { return mNumOutputs; }

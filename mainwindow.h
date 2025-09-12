@@ -13,6 +13,7 @@ QT_END_NAMESPACE
 class QGraphicsScene;
 class QGraphicsView;
 class QProgressBar;
+class QPushButton;
 class NeuralNetwork;
 
 
@@ -23,6 +24,7 @@ class MainWindow : public QMainWindow
     QGraphicsScene* mScene = nullptr;
     QGraphicsView* mView = nullptr;
     QProgressBar* mProgressBar = nullptr;
+    QPushButton* mPause = nullptr;
 
     QMap<int, QList<QByteArray>> mDB;
     QPoint mRes;
