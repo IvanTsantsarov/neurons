@@ -1,24 +1,17 @@
 #include "nn.h"
+#include "tools.h"
 
-// Itterate all neurons
-void NeuralNetwork::initNeurons(int srcOffset, int srcCount,
-                                int dstOffset, int dstCount,
-                                Neuron::Type dstType, INDEX dstLayer = 0 )
+
+VTYPE NeuralNetwork::activate(Neuron* n, INDEX from )
 {
-    auto srcStart = srcOffset;
-    auto srcEnd = srcOffset + srcCount;
-    auto dstStart = dstOffset;
-    auto dstEnd = dstOffset + dstCount;
-
-    for( auto dst = dstStart; dst < dstEnd; dst ++) {
-        Neuron& dstNeuron = mNetwork[dst];
-        dstNeuron.init(srcCount, dstType, dst - dstStart, dstLayer );
-        for( auto src = srcStart; src < srcEnd; src ++) {
-            Neuron* srcNeuron = &mNetwork[src];
-            DATA initWeight = rndWeight(srcCount);
-            dstNeuron.dendride(src - srcOffset).init(srcNeuron, initWeight );
-        }
+    VTYPE sum = VALUE_NULL;
+    int count = n->weights().count();
+    for( auto i = 0; i < count; i ++) {
+        sum += n->w(i) * neuron(i + from).valueOut();
     }
+
+    n->activate(sum);
+    return n->value();
 }
 
 
@@ -43,32 +36,22 @@ NeuralNetwork::NeuralNetwork(int numInputs, int numOutputs, int numLayers, int n
 
 void NeuralNetwork::init()
 {
-    for ( auto ii = 0; ii < mNumInputs; ii ++) {
-        input(ii).init(0, Neuron::Input, ii);
+    // init input neurons
+    for ( auto ii = 0; ii < mNetwork.count(); ii ++) {
+        input(ii).init();
     }
 
-    int srcIndex = mInputsIndex;
-    int srcCount = mNumInputs;
-
-    // init neurons in layers
-    for ( auto layer = 0; layer < mNumLayers; layer ++) {
-
-        int dstIndex = layerIndex(layer);
-        initNeurons(srcIndex, srcCount, dstIndex, mNumPerLayer, Neuron::Hidden, layer );
-
-        // if it's after the first layer - get data from the previous layer
-        srcCount = mNumPerLayer;
-        srcIndex = dstIndex;
+    // init hidden neurons
+    for ( auto li = 0; li < mNumLayers; li ++) {
+        int wCount = li ? mNumPerLayer : mNumInputs;
+        for ( auto ni = 0; ni < mNumPerLayer; ni ++) {
+            hidden(li, ni).init(wCount);
+        }
     }
 
     // init neurons in the output layer
-    initNeurons(srcIndex, srcCount, mOutputsIndex, mNumOutputs, Neuron::Output, 0 );
-}
-
-void NeuralNetwork::clear()
-{
-    for( auto i = 0; i < mNumAll; i++ ) {
-        mNetwork[i].clearData();
+    for ( auto ni = 0; ni < mNumOutputs; ni ++) {
+        output(ni).init(mNumPerLayer);
     }
 }
 
@@ -77,54 +60,67 @@ int NeuralNetwork::result()
     return 0;
 }
 
-void NeuralNetwork::fillAndBuzz(const DATA *inputData)
+
+void NeuralNetwork::propagate(const VTYPE *inputData)
 {
+    // fill values in input layer
     for( auto i = 0; i < mNumInputs; i++ ) {
-        input(i).setData(inputData[i]);
+        input(i).setValue(inputData[i]);
     }
 
-    // buzz neurons in layers
+    // activate neurons in layers
     for ( auto il = 0; il < mNumLayers; il ++) {
+        int from = il ? layerIndex(il-1) : mInputsIndex;
         for ( auto in = 0; in < mNumPerLayer; in ++) {
-            hidden(il, in).buzz();
+            activate( &hidden(il, in), from);
         }
     }
 
-    // buzz neurons in output layer
+    // activate neurons in output layer
+    int from = layerIndex(mNumLayers-1);
     for ( auto i = 0; i < mNumOutputs; i ++) {
-        output(i).buzz();
+        activate( &output(i), from );
     }
 }
 
-
-void NeuralNetwork::train(const DATA *inputData, const Array<DATA>& expectedOutput)
+void NeuralNetwork::backpropagate(const Array<VTYPE>& expectedOutput)
 {
-    init();
+    // backpropagate output and last hidden layer
+    for ( auto indexOutput = 0; indexOutput < mNumOutputs; indexOutput ++) {
+        VTYPE outValue = expectedOutput[indexOutput] - output(indexOutput).value();
+        VTYPE err =  outValue * outValue;
 
-    fillAndBuzz( inputData );
-
-    // backpropagate output and hidden layers will backpropagate recursively
-    for ( auto i = 0; i < mNumOutputs; i ++) {
-        DATA gradient = 2.0 * ( expectedOutput[i] - output(i).data() );
-        output(i).backprop(gradient);
+        for ( auto indexLayer = mNumLayers - 1; indexLayer >= 0; indexLayer --) {
+            for ( auto indexHidden = 0; indexHidden < mNumPerLayer; indexHidden ++) {
+                hidden(indexLayer, indexHidden).backpropagate(err);
+            }
+        }
     }
+
 }
 
-void NeuralNetwork::train(const DATA *inputData, int resultIndex)
+
+void NeuralNetwork::train(const VTYPE *inputData, const Array<VTYPE>& expectedOutput)
 {
-    Array<DATA> ar(mNumOutputs, DATA_NULL);
-    ar[resultIndex] = DATA_FULL;
+    propagate( inputData );
+    backpropagate( expectedOutput );
+}
+
+void NeuralNetwork::train(const VTYPE *inputData, int resultIndex)
+{
+    Array<VTYPE> ar(mNumOutputs, VALUE_NULL);
+    ar[resultIndex] = VALUE_FULL;
     train(inputData, ar);
 }
 
-int NeuralNetwork::guess(const DATA *inputData)
+int NeuralNetwork::guess(const VTYPE *inputData)
 {
-    fillAndBuzz( inputData );
+    propagate( inputData );
 
-    DATA maxValue = 0.0f;
+    VTYPE maxValue = -INFINITY;
     int resultIndex = 0;
     for( auto i = 0; i < mNumOutputs; i ++) {
-        DATA d = output(i).data();
+        VTYPE d = output(i).value();
         if(  d > maxValue ) {
             maxValue = d;
             resultIndex = i;
@@ -135,3 +131,14 @@ int NeuralNetwork::guess(const DATA *inputData)
 }
 
 
+
+void Neuron::init(int weightsCount) {
+    if( weightsCount  ) {
+        mW.alloc(weightsCount );
+        for( auto wi = 0; wi < mW.count(); wi ++) {
+            mW[wi] = rnd(-VALUE_INIT, VALUE_INIT);
+        }
+    }
+
+    mValue = rnd(-VALUE_INIT, VALUE_INIT);
+}

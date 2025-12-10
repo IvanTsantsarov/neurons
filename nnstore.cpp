@@ -29,13 +29,14 @@ bool NNStore::save(NeuralNetwork *nn, const QString &path)
     for( Neuron& n : nn->mNetwork ) {
 
         QJsonArray darr;
-        for( Dendride& d : n.dendrides() ) {
-            darr.append(d.weight());
+        int count = n.weights().count();
+        for( auto i = 0; i < count; i++ ) {
+            darr.append( n.w(i) );
         }
 
         QJsonObject objn;
-        objn["bias"] = n.bias();
-        objn["dendrides"] = darr;
+        // objn["bias"] = n.bias();
+        objn["weights"] = darr;
 
         narr.append( objn );
     }
@@ -83,12 +84,12 @@ NeuralNetwork *NNStore::load(const QString &path)
     for(auto ia = 0; ia < arrn.count(); ia ++) {
         QJsonObject objn = arrn[ia].toObject();
         Neuron& n = nn->mNetwork[ia];
-        n.setBias( objn["bias"].toDouble() );
+        // n.setBias( objn["bias"].toDouble() );
 
-        QJsonArray arrd = objn["dendrides"].toArray();
+        QJsonArray arrd = objn["weights"].toArray();
+        n.weights().alloc(arrd.count());
         for(auto id = 0; id < arrn.count(); ia ++) {
-            DATA weight = arrd[id].toDouble();
-            n.dendride(id).setWeight(weight);
+            n.weights()[id] = arrd[id].toDouble();
         }
     }
 

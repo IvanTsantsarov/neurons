@@ -1,4 +1,5 @@
 #include <QGraphicsScene>
+#include <QMessageBox>
 #include <QGraphicsView>
 #include <QFileDialog>
 #include <QFile>
@@ -24,26 +25,32 @@ MainWindow::MainWindow(QWidget *parent)
     mView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     mView->show();
 
-    ui->widgetNN->setReadOnly();
+    // ui->widgetNN->setReadOnly();
 
     // try to find db file
+    bool isDB = false;
     QDir dir = QDir::current();
     for( auto i = 0; i < 4; i ++) {
         QString path = dir.absoluteFilePath("db.arff");
 
+
         if( QFile::exists(path) ) {
-            readDB(path);
+            isDB = readDB(path);
             break;
         };
 
         dir.cd("db");
         path = dir.absoluteFilePath("db.arff");
         if( QFile::exists(path) ) {
-            readDB(path);
+            isDB = readDB(path);
             break;
         };
 
         dir.cdUp();
+    }
+
+    if( !isDB ) {
+        QMessageBox::critical(this, "Learning DB not found! Specify it manualy...", "DB error");
     }
 
     // create neuron network if db is loaded
@@ -221,12 +228,34 @@ void MainWindow::setProgress(int quantity, int fromAll )
 
 void MainWindow::createNN(int inputsCount, int outputsCount, int layersCount, int perLayerCount)
 {
-    mBrain = new NeuralNetwork(inputsCount, outputsCount, layersCount, perLayerCount);
-    ui->spinInputs->setValue(mBrain->inputsCount());
-    ui->spinOutputs->setValue(mBrain->outputsCount());
-    ui->spinLayers->setValue(mBrain->layersCount());
-    ui->spinPerLayer->setValue(mBrain->perLayerCount());
+    mGanglion = new NeuralNetwork(inputsCount, outputsCount, layersCount, perLayerCount);
+    ui->spinInputs->setValue(mGanglion->inputsCount());
+    ui->spinOutputs->setValue(mGanglion->outputsCount());
+    ui->spinLayers->setValue(mGanglion->layersCount());
+    ui->spinPerLayer->setValue(mGanglion->perLayerCount());
+
+    ui->spinNeuronLayer->setMaximum(mGanglion->layersCount() + 1);
+    ui->spinNeuronLayer->setValue(0);
+    ui->spinNeuronIndex->setValue(0);
+
     setReadonlyParamsNN();
+}
+
+void MainWindow::updateNeuronInfo()
+{
+    ui->textNeuronInfo->clear();
+
+    /// Todo: implement it
+    if( !mGanglion) {
+        return;
+    }
+
+    Neuron& n = mGanglion->hidden(ui->spinNeuronLayer->value(), ui->spinNeuronIndex->value());
+    // ui->textNeuronInfo->appendPlainText(QString("%1").arg(n.bias()));
+    int count = n.weights().count();
+    for( auto i = 0; i < count; i ++) {
+        ui->textNeuronInfo->appendPlainText(QString("%1").arg(n.w(i)));
+    }
 }
 
 void MainWindow::refreshGraphicsView()
@@ -316,8 +345,10 @@ void MainWindow::on_btnPreview_clicked()
 void MainWindow::train()
 {
     setStatus("Education started...");
-    if( !mBrain ) {
-        mBrain = new NeuralNetwork(mRes.x() * mRes.y(), 10, 2, 16);
+    if( !mGanglion ) {
+        mGanglion = new NeuralNetwork(mRes.x() * mRes.y(), 10, 2, 16);
+    }else {
+        mGanglion->init();
     }
 
     mIsTrained = false;
@@ -330,8 +361,9 @@ void MainWindow::train()
         allSamples += ls.count();
     }
 
-    Array<DATA> data(mBrain->inputsCount());
+    Array<VTYPE> data(mGanglion->inputsCount());
     int currentSample = 0;
+
     foreach(int key, keys) {
         QList<QByteArray> &ls = mDB[key];
 
@@ -342,13 +374,21 @@ void MainWindow::train()
             // convert data from byte to float
             normalizeData(ba, data);
 
-            mBrain->train( data.ptr(), key );
+            mGanglion->train( data.ptr(), key );
             setProgress(currentSample, allSamples);
 
             qApp->processEvents();
+
+            bool isUpdateInfo = true;
             while( mPause->isChecked() ){
                 qApp->processEvents();
+                if( isUpdateInfo ) {
+                    updateNeuronInfo();
+                    isUpdateInfo = false;
+                }
             }
+
+            isUpdateInfo = false;
         }
     }
 
@@ -359,15 +399,15 @@ void MainWindow::train()
 bool MainWindow::previewCurrentNN()
 {
     /// Todo: implement it
-    if( !mBrain) {
+    if( !mGanglion) {
         return false;
     }
 /*
-    int cx = mBrain->layersCount() * mBrain->perLayerCount();
+    int cx = mGanglion->layersCount() * mGanglion->perLayerCount();
 
-    for( auto il = 0; il < mBrain->layersCount(); il ++) {
-        for( auto in = 0; in < mBrain->perLayerCount(); in ++) {
-            const Neuron& n = mBrain->layer(il, in);
+    for( auto il = 0; il < mGanglion->layersCount(); il ++) {
+        for( auto in = 0; in < mGanglion->perLayerCount(); in ++) {
+            const Neuron& n = mGanglion->layer(il, in);
         }
     }
 */
@@ -406,14 +446,14 @@ void MainWindow::on_btnGuess_clicked()
         return;
     }
 
-    Array<DATA> dst(mBrain->inputsCount());
+    Array<VTYPE> dst(mGanglion->inputsCount());
     normalizeData(src, dst);
 
-    if( !mBrain ) {
+    if( !mGanglion ) {
         setStatus("Neuron network not educated!");
     }else {
         setStatus("Guessing..");
-        int resultIndex = mBrain->guess(dst);
+        int resultIndex = mGanglion->guess(dst);
         setStatus( QString("Answer is:%1").arg(resultIndex) );
     }
 }
@@ -421,7 +461,7 @@ void MainWindow::on_btnGuess_clicked()
 
 void MainWindow::on_actionSave_triggered()
 {
-    if( !mBrain ) {
+    if( !mGanglion ) {
         setStatus( QString("Error:Neuron network not creted!") );
         return;
     }
@@ -433,7 +473,7 @@ void MainWindow::on_actionSave_triggered()
         return;
     }
 
-    if( !NNStore::save(mBrain, path) ) {
+    if( !NNStore::save(mGanglion, path) ) {
         setStatus( QString("Error saving %1").arg(path));
         return;
     }
@@ -451,13 +491,32 @@ void MainWindow::on_actionLoad_triggered()
         return;
     }
 
-    if( mBrain ) {
-        delete mBrain;
+    if( mGanglion ) {
+        delete mGanglion;
     }
 
-    mBrain = NNStore::load(path);
+    mGanglion = NNStore::load(path);
 
-    if( mBrain ) {
+    if( mGanglion ) {
         setStatus( QString("File %1 loaded!").arg(path) );
     }
 }
+
+void MainWindow::on_spinNeuronLayer_valueChanged(int arg1)
+{
+    if( !mGanglion ) {
+        return;
+    }
+
+    int count = mGanglion->perLayerCount();
+    ui->spinNeuronIndex->setMaximum(count);
+    ui->spinNeuronIndex->setValue(0);
+    updateNeuronInfo();
+}
+
+
+void MainWindow::on_spinNeuronIndex_valueChanged(int arg1)
+{
+    updateNeuronInfo();
+}
+

@@ -33,16 +33,16 @@ class MainWindow : public QMainWindow
     void train();
     bool previewCurrentNN();
 
-    NeuralNetwork* mBrain = nullptr;
+    NeuralNetwork* mGanglion = nullptr;
 
     void setReadonlyParamsNN(bool is = true);
 
     bool mIsTrained = false;
 
-    void normalizeData(const QByteArray& src, Array<DATA>& dst)
+    void normalizeData(const QByteArray& src, Array<VTYPE>& dst)
     {
         for( auto i = 0; i < src.count(); i ++ ) {
-            dst[i] = static_cast<DATA>(src[i]) * (1.0f/255.0f);
+            dst[i] = static_cast<VTYPE>(static_cast<uint8_t>(src[i])) * (1.0f/255.0f);
         }
     }
 
@@ -60,6 +60,7 @@ public:
     void createNN(int inputsCount, int outputsCount, int layersCount, int perLayerCount);
 
     inline bool trained(){ return mIsTrained; }
+    void updateNeuronInfo();
 
 private slots:
     void on_actionOpen_db_triggered();
@@ -81,6 +82,10 @@ private slots:
     void on_actionSave_triggered();
 
     void on_actionLoad_triggered();
+
+    void on_spinNeuronLayer_valueChanged(int arg1);
+
+    void on_spinNeuronIndex_valueChanged(int arg1);
 
 private:
     Ui::MainWindow *ui;

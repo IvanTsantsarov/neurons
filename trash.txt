@@ -17,9 +17,9 @@ void realloc(int newCount) {
 
 
 void buzz() {
-    DATA sum = 0;
-    for( auto i = 0; i < mDendrides.count(); i ++) {
-        Dendride& d = mDendrides[i];
+    VTYPE sum = 0;
+    for( auto i = 0; i < mW.count(); i ++) {
+        Dendride& d = mW[i];
         sum += d.w() * d.index()
     }
 }
@@ -33,10 +33,63 @@ for( auto x = 0; x < mRes.x(); x++)
     }
 
 
-if( ba.count() != mBrain->inputsCount() ) {
+if( ba.count() != mGanglion->inputsCount() ) {
     QString msg = QString("Error: Wrong count of input data! Must be:%1, reported:%2")
-                      .arg(ba.count()).arg(mBrain->inputsCount());
+                      .arg(ba.count()).arg(mGanglion->inputsCount());
     setStatus(msg);
     qDebug() << msg;
     return;
 }
+
+
+void backprop(VTYPE inval) {
+
+    // inval = dL/da for this neuron
+    VTYPE gradient = inval * activation_derivative(mData); // dL/dz
+
+    // Update bias
+    mBias -= gradient * LEARNING_RATE;
+
+    for (Dendride& d : mW) {
+        Neuron* src = d.neuron();
+
+        // Save old weight for backprop
+        VTYPE oldWeight = d.weight();
+
+        // Gradient w.r.t. weight: dL/dw = dL/dz * a_prev
+        VTYPE delta = gradient * src->data();
+
+        // Update weight (subtract LR * gradient)
+        d.updateWeight(delta * LEARNING_RATE);
+
+        // Propagate error backward using old weight
+        src->backprop(gradient * oldWeight);
+    }
+}
+
+void buzz() {
+    mDataPre = VALUE_NULL;
+    for(Dendride& d : mW) {
+        mDataPre += d.buzz();
+    }
+
+    mDataPre += mBias;
+    mData = activation(mDataPre);
+}
+
+
+class Dendride {
+    VTYPE mWeight = VALUE_INIT;
+    Neuron* mNeuron = nullptr;
+public:
+    inline void init(Neuron* newNeuron, VTYPE newWeight ) {
+        mNeuron = newNeuron;
+        mWeight = newWeight;
+    }
+
+    inline VTYPE buzz();
+    inline Neuron* neuron(){ return mNeuron; }
+    inline VTYPE weight(){ return mWeight; }
+    inline void setWeight(VTYPE w){ mWeight = w; }
+    inline void updateWeight(VTYPE gradient) { mWeight -= gradient; }
+};

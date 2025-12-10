@@ -1,6 +1,10 @@
 #ifndef ARRAY_H
 #define ARRAY_H
 
+#ifdef QT_DEBUG
+    #include <cassert>
+#endif
+
 template <typename T>
 class Array {
     T* mData = nullptr;
@@ -44,8 +48,20 @@ public:
     inline int count() const {return mCount; }
     inline T* ptr(){ return mData; }
 
+#ifdef QT_DEBUG
+    inline T& operator [] (int index) {
+        assert(index >= 0 && index < mCount);
+        return mData[index];
+    }
+    inline T& operator [] (int index) const
+    {
+        assert(index >= 0 && index < mCount);
+        return mData[index];
+    }
+#else
     inline T& operator [] (int index) { return mData[index]; }
     inline T& operator [] (int index) const  { return mData[index]; }
+#endif
 
     inline operator T* () const  { return mData; }
 
