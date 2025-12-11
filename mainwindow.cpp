@@ -250,7 +250,12 @@ void MainWindow::updateNeuronInfo()
         return;
     }
 
-    Neuron& n = mGanglion->hidden(ui->spinNeuronLayer->value(), ui->spinNeuronIndex->value());
+    int layer = ui->spinNeuronLayer->value();
+    int index = ui->spinNeuronIndex->value();
+
+    Neuron& n = !layer ? mGanglion->input(index) :
+                    ( layer == mGanglion->layersCount() ?
+                    mGanglion->output(index) : mGanglion->hidden(layer-1,index) );
     // ui->textNeuronInfo->appendPlainText(QString("%1").arg(n.bias()));
     int count = n.weights().count();
     for( auto i = 0; i < count; i ++) {

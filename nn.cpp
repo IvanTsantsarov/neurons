@@ -14,8 +14,6 @@ VTYPE NeuralNetwork::activate(Neuron* n, INDEX from )
     return n->value();
 }
 
-
-
 // void NeuralNetwork::itterateNeurons(int srcOffset, int srcCount, int dstOffset, int dstCount, ItterateNeuronsCallback callback )
 
 NeuralNetwork::NeuralNetwork(int numInputs, int numOutputs, int numLayers, int numPerLayer) {
@@ -37,7 +35,7 @@ NeuralNetwork::NeuralNetwork(int numInputs, int numOutputs, int numLayers, int n
 void NeuralNetwork::init()
 {
     // init input neurons
-    for ( auto ii = 0; ii < mNetwork.count(); ii ++) {
+    for ( auto ii = 0; ii < mNumInputs; ii ++) {
         input(ii).init();
     }
 
@@ -83,17 +81,52 @@ void NeuralNetwork::propagate(const VTYPE *inputData)
     }
 }
 
+void NeuralNetwork::updateWeights(Neuron &n, INDEX from)
+{
+    int wCount = n.weights().count();
+    for (int iw = 0; iw < wCount; iw++) {
+        n.updateW(iw, neuron(from + iw).valueOut());
+    }
+}
+
+
 void NeuralNetwork::backpropagate(const Array<VTYPE>& expectedOutput)
 {
-    // backpropagate output and last hidden layer
-    for ( auto indexOutput = 0; indexOutput < mNumOutputs; indexOutput ++) {
-        VTYPE outValue = expectedOutput[indexOutput] - output(indexOutput).value();
-        VTYPE err =  outValue * outValue;
+    // Calculate delta for output neurons from expected output
+    for( auto io = 0; io < mNumOutputs; io ++ ) {
+        output(io).calcDelta(expectedOutput[io], true);
+    }
 
-        for ( auto indexLayer = mNumLayers - 1; indexLayer >= 0; indexLayer --) {
-            for ( auto indexHidden = 0; indexHidden < mNumPerLayer; indexHidden ++) {
-                hidden(indexLayer, indexHidden).backpropagate(err);
-            }
+    // Calculate delta for hidden neurons
+    for (int layer = mNumLayers - 1; layer >= 0; --layer) {
+
+        int nextLayer = layer + 1;
+        bool isLastHidden = layer == (mNumLayers - 1);
+
+        for (int hi = 0; hi < mNumPerLayer; hi++ ) {
+
+            VTYPE sum = 0;
+            int weightsCount = isLastHidden ? mNumOutputs : mNumPerLayer;
+
+            for (int wi = 0; wi < weightsCount; wi++) {
+                 sum += isLastHidden ? output(wi).getDeltaW(hi) : hidden(nextLayer, wi).getDeltaW(hi);
+             }
+
+             hidden(layer, hi).calcDelta(sum);
+         }
+    }
+
+    // Update weights for output neurons
+    int lastHiddenStart = layerIndex(mNumLayers - 1);
+    for (int io = 0; io < mNumOutputs; io++) {
+        updateWeights( output(io), lastHiddenStart );
+    }
+
+    // Update weights for hidden neurons
+    for (int layer = mNumLayers - 1; layer >= 0; layer--) {
+        int prevStart = layer ? layerIndex(layer - 1) : mInputsIndex;
+        for (int ih = 0; ih < mNumPerLayer; ih++) {
+            updateWeights( hidden(layer, ih), prevStart );
         }
     }
 

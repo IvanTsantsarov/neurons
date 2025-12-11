@@ -93,3 +93,20 @@ public:
     inline void setWeight(VTYPE w){ mWeight = w; }
     inline void updateWeight(VTYPE gradient) { mWeight -= gradient; }
 };
+
+
+void NeuralNetwork::backpropagate(const Array<VTYPE>& expectedOutput)
+{
+    // backpropagate output and last hidden layer
+    for ( auto indexOutput = 0; indexOutput < mNumOutputs; indexOutput ++) {
+        VTYPE outValue = expectedOutput[indexOutput] - output(indexOutput).value();
+        VTYPE err =  outValue * outValue;
+
+        for ( auto indexLayer = mNumLayers - 1; indexLayer >= 0; indexLayer --) {
+            for ( auto indexHidden = 0; indexHidden < mNumPerLayer; indexHidden ++) {
+                hidden(indexLayer, indexHidden).backpropagate(err);
+            }
+        }
+    }
+
+}

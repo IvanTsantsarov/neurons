@@ -37,6 +37,8 @@ private:
     Array<VTYPE> mW;
     VTYPE mValue = VALUE_INIT;
     VTYPE mValueOut = VALUE_INIT;      // pre-activation sum
+    VTYPE mDelta = VALUE_INIT;      // pre-activation sum
+
     // VTYPE mBias = VALUE_INIT;
 
 public:
@@ -45,6 +47,10 @@ public:
 
     inline VTYPE value(){ return mValue; }
     inline VTYPE valueOut(){ return mValueOut; }
+    inline VTYPE sigma(){ return mValueOut * (1 - mValueOut);}
+    inline void calcDelta(VTYPE value, bool isExpected = false) { mDelta = sigma() * (isExpected ? mValueOut - value : value); }
+    inline VTYPE getDeltaW(int wIndex) { return mDelta * mW[wIndex]; }
+    inline VTYPE delta(){ return mDelta; }
     inline void setValue(VTYPE newValue)
     {
         mValue = newValue;
@@ -61,12 +67,8 @@ public:
         mValueOut = 1.0f / (1.0f + expf(-mValue));
     }
 
-    inline void backpropagate(VTYPE err) {
-        VTYPE sigma = mValueOut * (1.0f - mValueOut);
-        for( auto i = 0; i < mW.count(); i ++) {
-            VTYPE delta = sigma * mW[i] * err;
-            mW[i] -= LEARNING_RATE * delta * mValueOut;
-        }
+    inline void updateW(int wIndex, VTYPE prevOut) {
+        mW[wIndex] -= LEARNING_RATE * mDelta * prevOut;
     }
 };
 
@@ -94,9 +96,9 @@ private:
                      INDEX dstLayer );
 
     VTYPE activate(Neuron* n, INDEX from);
+    void updateWeights(Neuron& n, INDEX from);
 
     void propagate(const VTYPE* inputData);
-
     void backpropagate(const Array<VTYPE> &expectedOutput);
 
 public:
