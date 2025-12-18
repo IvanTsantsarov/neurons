@@ -371,7 +371,7 @@ void MainWindow::train()
 
     for(auto currentSample = 0; currentSample < trainItterations; currentSample ++) {
 
-        int key = keys[rndInt(0, keys.count()-1)];
+        int key = keys[rndInt(0, keys.count())];
         QList<QByteArray> &ls = mDB[key];
 
         setStatus( QString("Training class: %1...").arg(key) );

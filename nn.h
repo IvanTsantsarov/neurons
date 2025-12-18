@@ -53,20 +53,11 @@ public:
     inline VTYPE net(){ return mValueNet; }
     inline VTYPE out(){ return mValueOut; }
     inline VTYPE dNet_dOut(){ return mValueOut * (1 - mValueOut);}
-    inline VTYPE dNet_dW(){ return mValueOut;}
-    inline VTYPE dE_dOut(){ return mValueOut;}
 
-    inline void calcDelta(VTYPE value, bool isOutput = false)
-    {
-        mDelta = dNet_dOut() * (isOutput ? mValueOut - value : value);
-    }
+    inline void calcDelta(VTYPE value, bool isOutput = false) { mDelta = dNet_dOut() * (isOutput ? mValueOut - value : value); }
     inline VTYPE getDeltaW(int wIndex) { return mDelta * mW[wIndex]; }
     inline VTYPE delta(){ return mDelta; }
-    inline void setValue(VTYPE newValue)
-    {
-        mValueNet = newValue;
-        mValueOut = newValue;
-    }
+    inline void setValue(VTYPE newValue) { mValueNet = mValueOut = newValue; }
 //    inline VTYPE bias(){ return mBias; }
 //    inline void setBias(VTYPE newBias) { mBias = newBias; }
     inline Array<VTYPE>& weights() {return mW;};
