@@ -87,6 +87,8 @@ private slots:
 
     void on_spinNeuronIndex_valueChanged(int arg1);
 
+    void on_btnTrain_clicked();
+
 private:
     Ui::MainWindow *ui;
 };

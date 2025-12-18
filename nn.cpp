@@ -2,16 +2,15 @@
 #include "tools.h"
 
 
-VTYPE NeuralNetwork::activate(Neuron* n, INDEX from )
+void NeuralNetwork::activate(Neuron* n, INDEX from )
 {
     VTYPE sum = VALUE_NULL;
     int count = n->weights().count();
     for( auto i = 0; i < count; i ++) {
-        sum += n->w(i) * neuron(i + from).valueOut();
+        sum += n->w(i) * neuron(i + from).out();
     }
 
     n->activate(sum);
-    return n->value();
 }
 
 // void NeuralNetwork::itterateNeurons(int srcOffset, int srcCount, int dstOffset, int dstCount, ItterateNeuronsCallback callback )
@@ -24,7 +23,7 @@ NeuralNetwork::NeuralNetwork(int numInputs, int numOutputs, int numLayers, int n
     mNumInLayers = mNumPerLayer * mNumLayers;
     mNumAll = mNumInputs + mNumOutputs + mNumInLayers;
 
-    mNetwork.alloc(mNumAll);
+    mNetwork.resize(mNumAll);
     mInputsIndex = 0;
     mLayersIndex = mNumInputs;
     mOutputsIndex = mNumInputs + mNumInLayers;
@@ -85,7 +84,7 @@ void NeuralNetwork::updateWeights(Neuron &n, INDEX from)
 {
     int wCount = n.weights().count();
     for (int iw = 0; iw < wCount; iw++) {
-        n.updateW(iw, neuron(from + iw).valueOut());
+        n.updateW(iw, neuron(from + iw).out());
     }
 }
 
@@ -153,7 +152,7 @@ int NeuralNetwork::guess(const VTYPE *inputData)
     VTYPE maxValue = -INFINITY;
     int resultIndex = 0;
     for( auto i = 0; i < mNumOutputs; i ++) {
-        VTYPE d = output(i).value();
+        VTYPE d = output(i).out();
         if(  d > maxValue ) {
             maxValue = d;
             resultIndex = i;
@@ -167,11 +166,11 @@ int NeuralNetwork::guess(const VTYPE *inputData)
 
 void Neuron::init(int weightsCount) {
     if( weightsCount  ) {
-        mW.alloc(weightsCount );
+        mW.resize(weightsCount );
         for( auto wi = 0; wi < mW.count(); wi ++) {
             mW[wi] = rnd(-VALUE_INIT, VALUE_INIT);
         }
     }
 
-    mValue = rnd(-VALUE_INIT, VALUE_INIT);
+    mValueNet = rnd(-VALUE_INIT, VALUE_INIT);
 }

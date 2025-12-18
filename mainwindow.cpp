@@ -120,7 +120,6 @@ bool MainWindow::readDB(const QString &path)
 
     int rowLength = 0;
     int line = 0;
-    int charSize = 0;
 
     ui->spinSample->clear();
     ui->comboClass->clear();
@@ -146,7 +145,6 @@ bool MainWindow::readDB(const QString &path)
 
             if( !rowLength) {
                 rowLength = digits.count();
-                charSize = rowLength - 1;
                 qDebug() << "Symbols count obtained:" << digits.count();
             }else
             if( rowLength != digits.count()) {
@@ -224,6 +222,7 @@ void MainWindow::setProgress(int progressPercents)
 void MainWindow::setProgress(int quantity, int fromAll )
 {
     mProgressBar->setValue(100 * quantity / fromAll );
+    qApp->processEvents();
 }
 
 void MainWindow::createNN(int inputsCount, int outputsCount, int layersCount, int perLayerCount)
@@ -367,22 +366,24 @@ void MainWindow::train()
     }
 
     Array<VTYPE> data(mGanglion->inputsCount());
-    int currentSample = 0;
 
-    foreach(int key, keys) {
+    int trainItterations = ui->spinTrainingItterations->value();
+
+    for(auto currentSample = 0; currentSample < trainItterations; currentSample ++) {
+
+        int key = keys[rndInt(0, keys.count()-1)];
         QList<QByteArray> &ls = mDB[key];
 
         setStatus( QString("Training class: %1...").arg(key) );
+
+        setProgress(currentSample, trainItterations);
+
         foreach( const QByteArray& ba, ls ) {
-            currentSample ++;
 
             // convert data from byte to float
             normalizeData(ba, data);
 
-            mGanglion->train( data.ptr(), key );
-            setProgress(currentSample, allSamples);
-
-            qApp->processEvents();
+            mGanglion->train( data.data(), key );
 
             bool isUpdateInfo = true;
             while( mPause->isChecked() ){
@@ -392,8 +393,6 @@ void MainWindow::train()
                     isUpdateInfo = false;
                 }
             }
-
-            isUpdateInfo = false;
         }
     }
 
@@ -458,7 +457,7 @@ void MainWindow::on_btnGuess_clicked()
         setStatus("Neuron network not educated!");
     }else {
         setStatus("Guessing..");
-        int resultIndex = mGanglion->guess(dst);
+        int resultIndex = mGanglion->guess(dst.data());
         setStatus( QString("Answer is:%1").arg(resultIndex) );
     }
 }
@@ -523,5 +522,11 @@ void MainWindow::on_spinNeuronLayer_valueChanged(int arg1)
 void MainWindow::on_spinNeuronIndex_valueChanged(int arg1)
 {
     updateNeuronInfo();
+}
+
+
+void MainWindow::on_btnTrain_clicked()
+{
+    train();
 }
 

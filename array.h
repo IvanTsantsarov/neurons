@@ -1,10 +1,9 @@
 #ifndef ARRAY_H
 #define ARRAY_H
 
-#ifdef QT_DEBUG
-    #include <cassert>
-#endif
+#define OWN_ARRAY 1
 
+#ifdef OWN_ARRAY
 template <typename T>
 class Array {
     T* mData = nullptr;
@@ -21,7 +20,7 @@ public:
         mCount = 0;
     }
 
-    void alloc(int newCount) {
+    void resize(int newCount) {
         free();
         mCount = newCount;
         mData = new T[newCount];
@@ -31,11 +30,11 @@ public:
     Array(){ }
 
     Array(int num) {
-        alloc(num);
+        resize(num);
     }
 
     Array(int num, const T& value ) {
-        alloc(num);
+        resize(num);
         for( auto i = 0; i < num; i ++) {
             mData[i] = value;
         }
@@ -46,7 +45,7 @@ public:
     }
 
     inline int count() const {return mCount; }
-    inline T* ptr(){ return mData; }
+    inline T* data(){ return mData; }
 
 #ifdef QT_DEBUG
     inline T& operator [] (int index) {
@@ -71,6 +70,17 @@ public:
     inline T* begin() const { return mData; }
     inline T* end() const { return mDataEnd; }
 };
+#else
+    #include <QVector>
+    #define Array QVector
+#endif
+
+#ifdef QT_DEBUG
+    #include <cassert>
+#endif
+
+/*
+*/
 
 
 #endif // ARRAY_H

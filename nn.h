@@ -30,12 +30,17 @@ static inline VTYPE rnd(VTYPE valMin, VTYPE valMax) {
     return valMin + (valMax-valMin) * (static_cast<VTYPE>(rand()) / static_cast<VTYPE>(RAND_MAX));
 }
 
+static inline VTYPE rndInt(int valMin, int valMax) {
+    return valMin + (valMax-valMin) * rand() / RAND_MAX;
+}
+
+
 class Neuron {
 public:
 
 private:
     Array<VTYPE> mW;
-    VTYPE mValue = VALUE_INIT;
+    VTYPE mValueNet = VALUE_INIT;
     VTYPE mValueOut = VALUE_INIT;      // pre-activation sum
     VTYPE mDelta = VALUE_INIT;      // pre-activation sum
 
@@ -45,15 +50,21 @@ public:
 
     void init( int weightsCount = 0  );
 
-    inline VTYPE value(){ return mValue; }
-    inline VTYPE valueOut(){ return mValueOut; }
-    inline VTYPE sigma(){ return mValueOut * (1 - mValueOut);}
-    inline void calcDelta(VTYPE value, bool isExpected = false) { mDelta = sigma() * (isExpected ? mValueOut - value : value); }
+    inline VTYPE net(){ return mValueNet; }
+    inline VTYPE out(){ return mValueOut; }
+    inline VTYPE dNet_dOut(){ return mValueOut * (1 - mValueOut);}
+    inline VTYPE dNet_dW(){ return mValueOut;}
+    inline VTYPE dE_dOut(){ return mValueOut;}
+
+    inline void calcDelta(VTYPE value, bool isOutput = false)
+    {
+        mDelta = dNet_dOut() * (isOutput ? mValueOut - value : value);
+    }
     inline VTYPE getDeltaW(int wIndex) { return mDelta * mW[wIndex]; }
     inline VTYPE delta(){ return mDelta; }
     inline void setValue(VTYPE newValue)
     {
-        mValue = newValue;
+        mValueNet = newValue;
         mValueOut = newValue;
     }
 //    inline VTYPE bias(){ return mBias; }
@@ -61,10 +72,11 @@ public:
     inline Array<VTYPE>& weights() {return mW;};
     inline VTYPE& w(int index) {return mW[index]; };
 
+    // Sigmoid function
     inline void activate(VTYPE sum) {
 //        mValue = sum + mBias;
-        mValue = sum;
-        mValueOut = 1.0f / (1.0f + expf(-mValue));
+        mValueNet = sum;
+        mValueOut = 1.0f / (1.0f + expf(-mValueNet));
     }
 
     inline void updateW(int wIndex, VTYPE prevOut) {
@@ -95,7 +107,7 @@ private:
                      int dstOffset, int dstCount,
                      INDEX dstLayer );
 
-    VTYPE activate(Neuron* n, INDEX from);
+    void activate(Neuron* n, INDEX from);
     void updateWeights(Neuron& n, INDEX from);
 
     void propagate(const VTYPE* inputData);

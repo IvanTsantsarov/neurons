@@ -87,7 +87,7 @@ NeuralNetwork *NNStore::load(const QString &path)
         // n.setBias( objn["bias"].toDouble() );
 
         QJsonArray arrd = objn["weights"].toArray();
-        n.weights().alloc(arrd.count());
+        n.weights().resize(arrd.count());
         for(auto id = 0; id < arrn.count(); ia ++) {
             n.weights()[id] = arrd[id].toDouble();
         }
